@@ -97,6 +97,7 @@ def test_ui_is_served_and_health_names_default_index(settings, llm, store, sampl
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     assert "/indexes" in page.text and "/health" in page.text  # the page talks to the real API
     assert "default_index" in client.get("/health").json()
+    assert all(m["available"] for m in client.get("/indexes").json()["indexes"])  # vectors are in this store
 
 
 def test_api_reports_missing_reranker_as_503(settings, llm, store, sample_index, monkeypatch):

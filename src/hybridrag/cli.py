@@ -87,6 +87,31 @@ def indexes():
     console.print(t)
 
 
+@app.command()
+def sync():
+    """Make every built index usable with the current vector store: load its vectors where they
+    are missing or incomplete (embeddings come from the local cache), and rebuild indexes made
+    by an older chunker version. Run it after switching QDRANT_URL."""
+    from hybridrag.ingest.index import ingest as do_ingest
+    from hybridrag.ingest.index import list_indexes, load_index
+
+    settings, llm, store = _runtime()
+    for n in list_indexes(settings):
+        m = load_index(settings, n).manifest
+        if not Path(m["corpus"]).exists():
+            console.print(f"[yellow]skip[/yellow] {n}: corpus {m['corpus']} is missing")
+            continue
+        try:
+            with Progress(console=console, transient=True) as prog:
+                task = prog.add_task(n, total=None)
+                idx = do_ingest(m["corpus"], m["chunker"], settings=settings, llm=llm, store=store, name=n,
+                                progress=lambda done, total: prog.update(task, completed=done, total=total))
+        except Exception as e:  # noqa: BLE001 - report and continue with the next index
+            console.print(f"[red]fail[/red] {n}: {e}")
+            continue
+        console.print(f"[green]ok[/green]   {n}: {idx.manifest['num_chunks']:,} chunks")
+
+
 # ------------------------------------------------------------------- query
 @app.command()
 def query(

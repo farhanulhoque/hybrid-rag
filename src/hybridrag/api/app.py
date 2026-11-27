@@ -24,7 +24,7 @@ from hybridrag.config import Settings, get_settings
 from hybridrag.generate.generator import Generator
 from hybridrag.generate.rewrite import Turn, rewrite_followup
 from hybridrag.generate.verify import CitationVerifier
-from hybridrag.ingest.index import list_indexes, load_index, resolve_index_name
+from hybridrag.ingest.index import collection_name, list_indexes, load_index, resolve_index_name
 from hybridrag.llm.base import LLM, LLMError
 from hybridrag.llm.factory import build_llm
 from hybridrag.pipeline import RAGPipeline
@@ -198,7 +198,15 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
 
     @app.get("/indexes")
     def indexes() -> dict[str, Any]:
-        return {"indexes": [load_index(settings, n).manifest for n in list_indexes(settings)], "variants": list(VARIANTS)}
+        st = get_state()
+        out = []
+        for n in list_indexes(settings):
+            m = load_index(settings, n).manifest
+            # Usable only if this vector store holds its vectors (e.g. built in embedded mode,
+            # served from the Qdrant server). `rag sync` loads them.
+            coll = collection_name(n, st.llm.embedding_model)
+            out.append({**m, "available": st.store.count(coll) == m["num_chunks"]})
+        return {"indexes": out, "variants": list(VARIANTS)}
 
     @app.post("/retrieve", response_model=RetrieveResponse)
     def retrieve(req: RetrieveRequest) -> RetrieveResponse:

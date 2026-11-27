@@ -164,9 +164,15 @@ runs; `scripts/audit_sample.py` draws a judge-audit sheet from `answers.jsonl`.
 
 ### Use the web UI
 
-```bash
-rag serve                            # then open http://127.0.0.1:8100/
+```powershell
+.\start.ps1                          # Windows: Qdrant + sync indexes + API/UI, opens the browser
+./start.sh                           # macOS / Linux
 ```
+
+`start` brings up the Qdrant server, runs `rag sync` (loads every built index into it,
+embedding from the local cache), and serves the app at http://127.0.0.1:8100/ with the
+Kubernetes docs as the default corpus (`-Index` / `INDEX=` to change). Plain `rag serve`
+also works, against whatever `.env` configures.
 
 One page, served by the API itself (`src/hybridrag/api/static/index.html`; no build step):
 
@@ -187,8 +193,8 @@ One page, served by the API itself (`src/hybridrag/api/static/index.html`; no bu
 - Corpus picker, retrieval method, verify/enforce, `k`, "Sources only" (no model call),
   light and dark themes. `/` focuses the question box, Esc cancels.
 
-With several indexes, set `DEFAULT_INDEX`; an index whose vectors live in the Qdrant
-server needs `QDRANT_URL` set when you start `rag serve`.
+Corpora whose vectors are not in the current vector store are listed but disabled
+("not loaded"); `rag sync` loads them.
 
 ![A follow-up question, rewritten before retrieval](docs/img/ui-followup.png)
 

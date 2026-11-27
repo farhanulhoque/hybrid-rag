@@ -564,10 +564,11 @@ footer.foot a { color: inherit; }
       for (const m of state.manifests) (groups[corpusName(m)] ||= []).push(m);
       for (const [name, ms] of Object.entries(groups)) {
         const og = el("optgroup", { label: name });
-        for (const m of ms) og.append(el("option", { value: m.name, text: `${name} · ${m.chunker} · ${m.num_chunks.toLocaleString()} chunks` }));
+        for (const m of ms) og.append(el("option", { value: m.name, disabled: m.available === false,
+          text: `${name} · ${m.chunker} · ${m.num_chunks.toLocaleString()} chunks${m.available === false ? " · not loaded (run rag sync)" : ""}` }));
         sel.append(og);
       }
-      const names = state.manifests.map((m) => m.name);
+      const names = state.manifests.filter((m) => m.available !== false).map((m) => m.name);
       const saved = store.get("index", null);
       state.index = names.includes(saved) ? saved : (h.default_index && names.includes(h.default_index) ? h.default_index : names[0]);
       sel.value = state.index || "";
