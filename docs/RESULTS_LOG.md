@@ -145,8 +145,9 @@ Observations:
   This is the scaling limit noted in the README, now measured.
 
 Decision:
-- **hybrid+rerank is the recommended configuration**: the only variant significantly
-  better than dense on both domains (+0.045 SciFact, +0.051 FiQA).
+- **hybrid+rerank is the recommended configuration**: significantly better than dense on
+  both domains (+0.045 SciFact, +0.051 FiQA), and the only such variant among those run
+  on both (dense+rerank was not run on FiQA).
 - Plain `hybrid` is not recommended without a reranker: its sign flips across domains.
 - Next experiment, not run: weighted RRF (down-weight BM25), which `fusion.py` supports.
   It would have to be tuned on a training split and confirmed on a second domain.
@@ -237,3 +238,85 @@ Observations:
 Decision:
 - Missing reranker now returns 503 with the reason; the container defaults to `hybrid`.
 - Use the Qdrant server whenever two processes need the index, or above ~50k vectors.
+
+### 2026-11-27  k8s eval set: generation (Phase 6)
+
+Corpus: Kubernetes docs (CC BY 4.0) at `kubernetes/website@61712dd`, concepts + tasks +
+tutorials, 403 pages after dropping 54 stubs under 150 words, 539,849 words.
+`rag evalset build --index k8s__structural-300 --n 200 --paraphrase --pool-depth 5`,
+generator/judge `qwen2.5:14b-8k`.
+
+| | main set (from structural:300) | control set (from fixed:200:0) |
+|---|---|---|
+| accepted / attempts | 200 / 241 (83%) | 100 / 130 (77%) |
+| evidence not verbatim | 27 | 17 |
+| skipped by the model | 6 | 8 |
+| too lexical | 6 | 4 |
+| not self-contained | 2 | 1 |
+| extra gold spans from pooling | 95 | 42 |
+| mean lexical overlap | 0.401 | 0.432 |
+| human-reviewed | 0 | 0 |
+
+Observations:
+- Non-verbatim evidence is the main rejection reason (11% of attempts): without that
+  filter, about one label in nine would point at text that is not in the passage.
+
+Decision:
+- Hand the main set to a human reviewer (50 items); score with `reviewed_only: true`
+  afterwards and report the acceptance rate with its Wilson interval.
+
+### 2026-11-27  k8s-chunking: four chunkers x five variants (Phase 6)
+
+Run: [`results/k8s-chunking/20261127-110457`](../results/k8s-chunking/20261127-110457/results.md),
+200 unreviewed questions, span-level relevance, Qdrant server.
+
+| nDCG@10 | dense | bm25 | hybrid | dense+rerank | hybrid+rerank |
+|---|---|---|---|---|---|
+| fixed:200:0 (baseline row) | 0.592 | 0.582 | 0.646 | 0.772 | 0.802 |
+| fixed:200:50 | 0.603 | 0.613 | 0.672 | 0.794 | 0.819 |
+| sentence:200:1 | 0.603 | 0.609 | 0.677 | 0.816 | 0.832 |
+| structural:300 | 0.716 | 0.638 | 0.742 | 0.856 | 0.863 |
+
+Paired Δ nDCG@10: structural vs fixed:200:0, dense +0.124 *, hybrid+rerank +0.061 *;
+structural vs sentence, dense +0.114 *, hybrid+rerank +0.031 *; fixed:200:50 vs
+fixed:200:0, dense +0.011, bm25 +0.031 (neither shown); structural hybrid+rerank vs
+dense +0.147 *, vs hybrid +0.122 *; hybrid vs dense (structural) +0.025 (not shown).
+
+Observations:
+- Variant ranking identical to SciFact (human labels): hybrid+rerank > dense+rerank >
+  hybrid > dense > bm25.
+- Evidence reachability (some chunk holds >= 50% of a gold span): 294-295 of 295 spans
+  for every chunker, so split evidence does not explain the chunking differences.
+- Reranking narrows the gap between chunkers (+0.124 -> +0.061 for structural vs fixed).
+
+Decision:
+- Variant result accepted (matches human-labeled SciFact). Chunking result held pending
+  a control, because every question was written from a structural chunk.
+
+### 2026-11-27  k8s-chunking-control: questions from fixed:200:0 passages (Phase 6)
+
+Run: [`results/k8s-chunking-control/20261127-113035`](../results/k8s-chunking-control/20261127-113035/results.md),
+100 questions generated from `fixed:200:0` passages, same method, variants dense and
+hybrid+rerank.
+
+| nDCG@10 | dense | hybrid+rerank |
+|---|---|---|
+| fixed:200:0 | 0.664 | 0.875 |
+| fixed:200:50 | 0.613 | 0.862 |
+| sentence:200:1 | 0.602 | 0.821 |
+| structural:300 | 0.614 | 0.776 |
+
+Paired Δ nDCG@10, structural vs fixed:200:0: dense -0.050 (not shown; recall@10
+-0.107 *), hybrid+rerank -0.099 *. hybrid+rerank vs dense on fixed:200:0: +0.211 *.
+
+Observations:
+- The chunking result reverses: the chunker that produced the passages wins. This is
+  question-to-chunk affinity in synthetic single-passage questions.
+- The retrieval-variant result holds on both question sources.
+
+Decision:
+- **No chunker is declared best.** Chunking needs hand-written questions (or questions
+  sampled independently of any chunker). The ingest default (`fixed:200:0`) is left
+  unchanged: these numbers do not justify changing it in either direction.
+- Added the bias to docs/EVAL_SET.md with the measured effect and the control as the
+  mitigation.

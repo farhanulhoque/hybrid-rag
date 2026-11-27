@@ -1,5 +1,8 @@
 # Experiment runbook
 
+The log of every experiment actually run, with its numbers and decisions, is
+[RESULTS_LOG.md](RESULTS_LOG.md).
+
 Each step below is one command and one thing to look for. Keep a log (template at the
 end): the sequence of tables is the project's main artifact.
 
