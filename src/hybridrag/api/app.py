@@ -12,11 +12,12 @@ UI:   http://127.0.0.1:8100/        API docs: http://127.0.0.1:8100/docs
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from hybridrag import __version__
@@ -224,13 +225,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
                                 latency_ms=(time.perf_counter() - t0) * 1000,
                                 standalone_question=question if question != req.question else None)
 
-    @app.post("/query", response_model=QueryResponse)
-    def query(req: QueryRequest) -> QueryResponse:
-        st = get_state()
-        stack = st.stack(req.index)
-        pipe = RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier)
-        res = pipe.run(req.question, k=req.k, verify=req.verify, enforce_citations=req.enforce,
-                       history=_turns(req.history))
+    def _response(st: AppState, stack: RetrievalStack, res) -> QueryResponse:
         a = res.answer
         if res.verification is None:
             summary, claims = None, None
@@ -247,6 +242,49 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
             llm_endpoint=st.llm.stats().get("last_endpoint", {}),
             standalone_question=res.standalone_question,
         )
+
+    def _pipeline(req: QueryRequest) -> tuple[AppState, RetrievalStack, RAGPipeline]:
+        st = get_state()
+        stack = st.stack(req.index)
+        return st, stack, RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier)
+
+    @app.post("/query", response_model=QueryResponse)
+    def query(req: QueryRequest) -> QueryResponse:
+        st, stack, pipe = _pipeline(req)
+        res = pipe.run(req.question, k=req.k, verify=req.verify, enforce_citations=req.enforce,
+                       history=_turns(req.history))
+        return _response(st, stack, res)
+
+    @app.post("/query/stream")
+    def query_stream(req: QueryRequest) -> StreamingResponse:
+        """Server-sent events: `retrieved` (passages, as soon as retrieval ends), `token` (answer
+        text as it is generated), then `done` with exactly the /query response. Errors after the
+        stream has started arrive as an `error` event."""
+        st, stack, pipe = _pipeline(req)  # unknown index / variant fail here, as a normal HTTP error
+
+        def sse(event: str, data: Any) -> str:
+            return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+        def events():
+            try:
+                for kind, payload in pipe.run_stream(req.question, k=req.k, verify=req.verify,
+                                                     enforce_citations=req.enforce, history=_turns(req.history)):
+                    if kind == "retrieved":
+                        standalone, chunks = payload
+                        yield sse("retrieved", {
+                            "index": stack.index.name, "variant": pipe.retriever.name,
+                            "standalone_question": standalone if standalone != req.question else None,
+                            "retrieved": [c.model_dump() for c in _chunks_out(chunks)]})
+                    elif kind == "token":
+                        yield sse("token", {"text": payload})
+                    else:
+                        yield sse("done", _response(st, stack, payload).model_dump())
+            except Exception as e:  # noqa: BLE001 - the HTTP status is already sent; report in-band
+                status = 502 if isinstance(e, LLMError) else 503 if isinstance(e, RerankerUnavailable) else 500
+                yield sse("error", {"status": status, "detail": str(e)})
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     return app
 

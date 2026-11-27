@@ -184,6 +184,9 @@ One page, served by the API itself (`src/hybridrag/api/static/index.html`; no bu
 - **How each passage got here**: each passage's rank in Dense, BM25, before rerank and
   final, as lines; you can see fusion and the reranker at work on every query.
 - **Where the time went**: retrieval, rerank, generation and verification per request.
+- **Streaming**: sources and the rank chart appear as soon as retrieval ends (under a
+  second), the answer is written out as it is generated, and the verdict underlines arrive
+  when citation checking finishes (`POST /query/stream`).
 - **Follow-up questions**: within a conversation, the earlier turns are sent with the
   question; it is rewritten into a stand-alone question before retrieval and the card shows
   "searched for: ...". The server stores nothing: the browser sends the turns each time.

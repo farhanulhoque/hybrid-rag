@@ -58,7 +58,8 @@ class RetrievalStack:
         elif variant == "bm25":
             r = BM25Retriever(self.index, stemming=s.bm25_stemming)
         elif variant == "hybrid":
-            r = FusionRetriever([self.get("dense"), self.get("bm25")], k_rrf=s.rrf_k, fetch_k=s.fetch_k)
+            r = FusionRetriever([self.get("dense"), self.get("bm25")], k_rrf=s.rrf_k, fetch_k=s.fetch_k,
+                                weights=[1.0, s.rrf_bm25_weight])
         else:
             base = self.get(variant.removesuffix("+rerank"))
             if self._reranker is None:

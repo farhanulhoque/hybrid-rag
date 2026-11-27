@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from hybridrag.core import Chunk
@@ -75,21 +76,32 @@ class Generator:
         self.model = model
         self.max_tokens = max_tokens
 
-    def answer(self, question: str, contexts: list[Chunk]) -> CitedAnswer:
-        if not contexts:
-            return CitedAnswer(question, ABSTAIN, [], [], abstained=True)
+    def _request(self, question: str, contexts: list[Chunk]) -> tuple[list, dict]:
         messages = [
             {"role": "system", "content": GENERATE_SYSTEM},
             {"role": "user", "content": GENERATE_USER.format(sources=format_sources(contexts), question=question)},
         ]
-        text = self.llm.chat(
-            messages,
-            model=self.model,
-            temperature=0.0,
-            max_tokens=self.max_tokens,
-            meta={"task": "generate", "question": question, "contexts": [c.text for c in contexts]},
-        ).strip()
-        return build_cited_answer(question, text, contexts)
+        kwargs = {"model": self.model, "temperature": 0.0, "max_tokens": self.max_tokens,
+                  "meta": {"task": "generate", "question": question, "contexts": [c.text for c in contexts]}}
+        return messages, kwargs
+
+    def answer(self, question: str, contexts: list[Chunk]) -> CitedAnswer:
+        if not contexts:
+            return CitedAnswer(question, ABSTAIN, [], [], abstained=True)
+        messages, kwargs = self._request(question, contexts)
+        return build_cited_answer(question, self.llm.chat(messages, **kwargs).strip(), contexts)
+
+    def stream(self, question: str, contexts: list[Chunk]) -> Iterator[str]:
+        """Yield the answer text as it is generated (same prompt as answer()). Falls back to
+        one chunk when the LLM cannot stream. Build the CitedAnswer from the joined text."""
+        if not contexts:
+            yield ABSTAIN
+            return
+        messages, kwargs = self._request(question, contexts)
+        if hasattr(self.llm, "chat_stream"):
+            yield from self.llm.chat_stream(messages, **kwargs)
+        else:
+            yield self.llm.chat(messages, **kwargs)
 
 
 def build_cited_answer(question: str, text: str, contexts: list[Chunk]) -> CitedAnswer:

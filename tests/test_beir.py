@@ -40,3 +40,12 @@ def test_explicit_ukp_source_does_not_fall_back(tmp_path, monkeypatch):
     monkeypatch.setattr(beir, "_fetch_hf", _fake("hf"))
     with pytest.raises(OSError):
         beir.download_beir("toy", tmp_path, source="ukp", log=lambda m: None)
+
+
+def test_tuning_split_does_not_touch_the_test_eval_set(tmp_path, monkeypatch):
+    monkeypatch.setattr(beir, "_fetch_ukp", _fake("ukp"))
+    _, test_eval = beir.download_beir("toy", tmp_path, split="test", log=lambda m: None)
+    before = test_eval.read_text()
+    _, dev_eval = beir.download_beir("toy", tmp_path, split="dev", log=lambda m: None)
+    assert dev_eval.name == "eval-dev.jsonl" and test_eval.read_text() == before
+    assert (tmp_path / "toy" / "source-dev.json").exists() and (tmp_path / "toy" / "source.json").exists()

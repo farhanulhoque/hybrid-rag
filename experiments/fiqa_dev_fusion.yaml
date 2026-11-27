@@ -1,0 +1,10 @@
+# Tuning run for the RRF BM25 weight on the BEIR fiqa dev split (500 queries, never the test
+# split). Sweep:  for w in 1.0 0.7 0.5 0.3; do RRF_BM25_WEIGHT=$w rag eval experiments/fiqa_dev_fusion.yaml; done
+# Selection rule (fixed before running): best mean hybrid+rerank nDCG@10 over both tuning sets.
+name: fiqa-dev-fusion
+corpus: data/beir/fiqa/corpus.jsonl
+eval_set: data/beir/fiqa/eval-dev.jsonl
+chunker: "fixed:400:0"
+variants: [dense, hybrid, hybrid+rerank]
+baseline: dense
+ks: [1, 3, 5, 10]

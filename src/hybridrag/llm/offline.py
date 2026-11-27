@@ -81,6 +81,13 @@ class OfflineLLM:
         kwargs["json_mode"] = True
         return json.loads(self.chat(messages, **kwargs))
 
+    def chat_stream(self, messages: list[Message], **kwargs: Any):
+        """The same reply as chat(), delivered a few words at a time (tests the streaming path)."""
+        text = self.chat(messages, **kwargs)
+        words = text.split(" ")
+        for i in range(0, len(words), 3):
+            yield " ".join(words[i:i + 3]) + (" " if i + 3 < len(words) else "")
+
     def stats(self) -> dict[str, Any]:
         return {
             "backend": "offline",

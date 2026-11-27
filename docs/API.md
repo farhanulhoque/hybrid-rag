@@ -62,6 +62,21 @@ Returns:
 | `standalone_question` | The rewritten follow-up, when `history` changed the question; otherwise null |
 | `llm_endpoint` | Which endpoint (`primary` or `fallback`) served the last embedding and chat call |
 
+### `POST /query/stream`
+
+Same request body as `/query`. Responds with server-sent events (`text/event-stream`):
+
+| Event | Data |
+|---|---|
+| `retrieved` | `index`, `variant`, `standalone_question`, `retrieved[]`: sent as soon as retrieval ends |
+| `token` | `text`: the next piece of the answer as it is generated |
+| `done` | exactly the `/query` response, including verification |
+| `error` | `status`, `detail`: a failure after the stream started (earlier failures are normal HTTP errors) |
+
+The web UI uses it so sources appear in under a second and text a few seconds later, while
+citation verification (the slow part) finishes. Evaluations use the non-streaming path;
+`tests/test_e2e.py` checks that both produce the same answer, citations and verdicts.
+
 ### Errors
 
 | Status | When |

@@ -49,6 +49,9 @@ class Settings(BaseSettings):
 
     # --- retrieval defaults ----------------------------------------------
     rrf_k: int = 60
+    # Weight of the BM25 list in RRF (dense is 1.0). Below 1 trusts keywords less; see
+    # docs/RESULTS_LOG.md for how the default was chosen.
+    rrf_bm25_weight: float = 1.0
     fetch_k: int = 50  # candidates pulled from each first-stage retriever before fusion / rerank
     bm25_stemming: bool = True
 

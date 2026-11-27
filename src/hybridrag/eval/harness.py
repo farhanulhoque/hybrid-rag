@@ -272,7 +272,8 @@ def run_experiment(
             "chat_model": llm.chat_model,
             "judge_model": settings.effective_judge_model if settings.llm_backend != "offline" else llm.chat_model,
             "reranker": stacks[cfg.chunkers[0]]._reranker.name if stacks[cfg.chunkers[0]]._reranker else None,
-            "rrf_k": settings.rrf_k, "fetch_k": settings.fetch_k, "bm25_stemming": settings.bm25_stemming,
+            "rrf_k": settings.rrf_k, "rrf_bm25_weight": settings.rrf_bm25_weight,
+            "fetch_k": settings.fetch_k, "bm25_stemming": settings.bm25_stemming,
             "retrieval_depth": depth,
             # First-call cost per query (0 ms-ish if the embedding cache already held it).
             "query_embed_ms": ({"p50": float(np.percentile(query_embed_ms, 50)),

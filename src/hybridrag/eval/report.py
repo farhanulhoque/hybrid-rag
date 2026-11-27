@@ -107,7 +107,7 @@ def to_markdown(result: RunResult) -> str:
         f"{result.relevance_mode}-level relevance",
         f"- Embedding model: `{m['embedding_model']}`  |  Reranker: `{m['reranker']}`  |  "
         f"Generator: `{m['chat_model']}`  |  Judge: `{m['judge_model']}`",
-        f"- RRF k={m['rrf_k']}, first-stage depth={m['fetch_k']}, BM25 stemming={m['bm25_stemming']}, "
+        f"- RRF k={m['rrf_k']}, BM25 weight={m.get('rrf_bm25_weight', 1.0)}, first-stage depth={m['fetch_k']}, BM25 stemming={m['bm25_stemming']}, "
         f"scored on the top {m['retrieval_depth']} chunks per query",
         f"- Intervals: 95% percentile bootstrap over queries, {cfg.bootstrap_samples} resamples, seed {cfg.seed}",
         _latency_note(result),

@@ -91,6 +91,34 @@ def test_api_follow_up_is_rewritten_and_reported(settings, llm, store, sample_in
     assert client.post("/query", json={"question": "x", "history": [{"question": ""}]}).status_code == 422
 
 
+def _sse(text):
+    events = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+def test_stream_ends_with_the_same_response_as_query(settings, llm, store, sample_index):
+    client = TestClient(create_app(settings, llm, store))
+    body = {"question": "When does the bootstrap token expire?", "variant": "hybrid+rerank"}
+    events = _sse(client.post("/query/stream", json=body).text)
+    kinds = [k for k, _ in events]
+    assert kinds[0] == "retrieved" and kinds[-1] == "done" and "token" in kinds
+    streamed = "".join(d["text"] for k, d in events if k == "token").strip()
+    done = events[-1][1]
+    plain = client.post("/query", json=body).json()
+    assert streamed == done["answer"] == plain["answer"]
+    for key in ("citations", "claims", "verification", "retrieved", "abstained"):
+        assert done[key] == plain[key], key
+    assert events[0][1]["retrieved"] == plain["retrieved"]
+    # follow-up: the rewrite is reported before any text
+    hist = {**body, "question": "And how do I get a new one?", "history": [{"question": body["question"], "answer": plain["answer"]}]}
+    first = _sse(client.post("/query/stream", json=hist).text)[0][1]
+    assert first["standalone_question"] and "bootstrap token" in first["standalone_question"]
+    assert client.post("/query/stream", json={"question": "x", "variant": "nope"}).status_code == 400
+
+
 def test_ui_is_served_and_health_names_default_index(settings, llm, store, sample_index):
     client = TestClient(create_app(settings, llm, store))
     page = client.get("/")

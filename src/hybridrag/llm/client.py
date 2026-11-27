@@ -11,8 +11,10 @@ dependency, and it keeps the failover logic explicit and testable.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -213,6 +215,67 @@ class OpenAICompatLLM:
             return data["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as e:
             raise LLMError(f"Malformed chat response: {str(data)[:300]}") from e
+
+    def chat_stream(
+        self,
+        messages: list[Message],
+        *,
+        model: str | None = None,
+        temperature: float = 0.0,
+        max_tokens: int | None = None,
+        meta: dict[str, Any] | None = None,
+    ) -> Iterator[str]:
+        """Yield the reply as it is generated (OpenAI `stream: true`, server-sent events).
+
+        Failover happens only before the first token: once text has reached the caller,
+        switching endpoints would splice two different answers together, so a failure
+        mid-stream raises instead.
+        """
+        payload: dict[str, Any] = {"model": model or self.chat_model, "messages": messages,
+                                   "temperature": temperature, "stream": True}
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
+        endpoints = [e for e in self._chat_endpoints if e.available()] or self._chat_endpoints
+        errors: list[str] = []
+        for idx, ep in enumerate(endpoints):
+            ep.calls += 1
+            try:
+                with self._http.stream("POST", f"{ep.base_url}/chat/completions", json=payload,
+                                       headers={"Authorization": f"Bearer {ep.api_key}"}) as r:
+                    if r.status_code != 200:
+                        errors.append(f"{ep.name} ({ep.base_url}): HTTP {r.status_code}: {r.read()[:300]!r}")
+                        ep.failures += 1
+                        ep.down_until = time.monotonic() + self.s.llm_cooldown_s
+                        continue
+                    ep.down_until = 0.0
+                    self._stats.last_endpoint["chat"] = ep.name
+                    if idx > 0:
+                        self._stats.failovers += 1
+                    self._stats.chat_calls += 1
+                    for line in r.iter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(data)
+                        except ValueError:
+                            continue
+                        usage = chunk.get("usage") or {}
+                        self._stats.prompt_tokens += int(usage.get("prompt_tokens", 0) or 0)
+                        self._stats.completion_tokens += int(usage.get("completion_tokens", 0) or 0)
+                        for choice in chunk.get("choices") or []:
+                            delta = (choice.get("delta") or {}).get("content")
+                            if delta:
+                                yield delta
+                    return
+            except httpx.TransportError as e:
+                errors.append(f"{ep.name} ({ep.base_url}): {type(e).__name__}: {e}")
+                ep.failures += 1
+                ep.down_until = time.monotonic() + self.s.llm_cooldown_s
+                continue
+        raise LLMError("All LLM endpoints failed for chat (stream):\n  " + "\n  ".join(errors))
 
     def chat_json(self, messages: list[Message], **kwargs: Any) -> Any:
         """Chat and parse the reply as JSON, with one corrective retry."""

@@ -85,15 +85,24 @@ def _fetch_hf(name: str, split: str, log: Callable[[str], None]) -> Raw:
                                     "qrels_repo": qrels_repo, "qrels_revision": qrels_rev}
 
 
+def _eval_name(split: str) -> str:
+    """The test split is the eval set; other splits (train, dev) are for tuning and never
+    overwrite it."""
+    return "eval.jsonl" if split == "test" else f"eval-{split}.jsonl"
+
+
 def _convert(raw: Raw, name: str, split: str, out: Path, log: Callable[[str], None]) -> tuple[Path, Path]:
     corpus, queries, qrels_tsv, provenance = raw
-    corpus_out, eval_out = out / "corpus.jsonl", out / "eval.jsonl"
+    corpus_out, eval_out = out / "corpus.jsonl", out / _eval_name(split)
     n_docs = 0
-    with corpus_out.open("w", encoding="utf-8") as f:
-        for row in corpus:
-            f.write(json.dumps({"id": str(row["_id"]), "title": row.get("title") or "",
-                                "text": row.get("text") or ""}, ensure_ascii=False) + "\n")
-            n_docs += 1
+    if corpus_out.exists() and split != "test":
+        n_docs = sum(1 for _ in corpus_out.open(encoding="utf-8"))  # same corpus for every split
+    else:
+        with corpus_out.open("w", encoding="utf-8") as f:
+            for row in corpus:
+                f.write(json.dumps({"id": str(row["_id"]), "title": row.get("title") or "",
+                                    "text": row.get("text") or ""}, ensure_ascii=False) + "\n")
+                n_docs += 1
     qrels: dict[str, dict[str, float]] = {}
     reader = csv.reader(io.StringIO(qrels_tsv), delimiter="\t")
     next(reader)  # header: query-id, corpus-id, score
@@ -111,7 +120,7 @@ def _convert(raw: Raw, name: str, split: str, out: Path, log: Callable[[str], No
                                    ensure_ascii=False) + "\n")
                 n_queries += 1
     counts = {"docs": n_docs, "queries": n_queries, "positive_qrels": n_pairs}
-    (out / "source.json").write_text(json.dumps({**provenance, "split": split, **counts}, indent=2) + "\n",
+    (out / ("source.json" if split == "test" else f"source-{split}.json")).write_text(json.dumps({**provenance, "split": split, **counts}, indent=2) + "\n",
                                      encoding="utf-8")
     log(f"{name} ({provenance['source']}): {n_docs} docs, {n_queries} {split} queries, "
         f"{n_pairs} positive qrels -> {out}")
@@ -126,7 +135,7 @@ def download_beir(name: str, out_root: str | Path, split: str = "test",
     if source not in ("auto", "ukp", "hf"):
         raise ValueError(f"source must be auto, ukp or hf, not {source!r}")
     out = Path(out_root) / name
-    corpus_out, eval_out = out / "corpus.jsonl", out / "eval.jsonl"
+    corpus_out, eval_out = out / "corpus.jsonl", out / _eval_name(split)
     if corpus_out.exists() and eval_out.exists():
         log(f"{name}: already present at {out}")
         return corpus_out, eval_out
