@@ -42,7 +42,13 @@ def main() -> None:
     ap.add_argument("--index", default="k8s__structural-300")
     ap.add_argument("--variants", nargs="+", default=["dense", "hybrid+rerank"])
     ap.add_argument("--out", default="results/k8s-followups")
+    ap.add_argument("--prompt", help="file with an alternative rewrite system prompt (prompt tuning)")
     a = ap.parse_args()
+    prompt_name = "built-in (generate/prompts.py)"
+    if a.prompt:
+        import hybridrag.generate.rewrite as rewrite_module
+        rewrite_module.REWRITE_SYSTEM = Path(a.prompt).read_text(encoding="utf-8").strip()
+        prompt_name = a.prompt
 
     settings = get_settings()
     llm = build_llm(settings)
@@ -80,12 +86,16 @@ def main() -> None:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     changed = sum(rewrites[r["id"]] != r["question"] for r in rows)
     selfc = [r for r in rows if r["meta"]["type"] == "self-contained"]
+    dependent = [r for r in rows if r["meta"]["type"] != "self-contained"]
+    unresolved = sum(rewrites[r["id"]] == r["question"] for r in dependent)
     md = [f"# Follow-up rewriting: {len(rows)} conversations",
           "",
           f"- Eval set: `{a.eval}` (hand-written, evidence verified verbatim)  |  index `{a.index}`",
           f"- Rewriter: `{settings.chat_model}`, temperature 0; rewrite p50 "
           f"{np.percentile(rewrite_ms, 50):.0f} ms, p95 {np.percentile(rewrite_ms, 95):.0f} ms",
-          f"- Rewrites that changed the question: {changed} of {len(rows)}; self-contained follow-ups left "
+          f"- Rewrite prompt: `{prompt_name}`",
+          f"- Rewrites that changed the question: {changed} of {len(rows)}; context-dependent follow-ups left "
+          f"unresolved (unchanged): {unresolved} of {len(dependent)}; self-contained follow-ups left "
           f"unchanged: {sum(rewrites[r['id']] == r['question'] for r in selfc)} of {len(selfc)}",
           "- Intervals: 95% bootstrap over conversations; `*` = paired interval excludes 0", ""]
     for variant in a.variants:

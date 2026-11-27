@@ -334,8 +334,12 @@ hand-written stand-alone question (the ceiling for any rewriter).
   the remaining gap to the hand-written question (+0.071) is not shown at n=22.
 - It costs one call to the generator model: p50 177 ms.
 - 4 of 20 context-dependent follow-ups came back unresolved ("How many times does *it*
-  retry?"); both self-contained follow-ups were correctly left unchanged. The prompt was not
-  tuned on these items; doing so would fit the test set.
+  retry?"); both self-contained follow-ups were correctly left unchanged.
+- Prompt tuning was tried properly and rejected: variants tuned on a separate 26-conversation
+  dev set resolved more follow-ups (0 unresolved on dev, 2 instead of 4 on test) but did not
+  improve test retrieval (hybrid+rerank -0.015, not shown; dense -0.105\*), because they
+  rephrase questions away from the documentation's wording. The original prompt stays.
+  Details: docs/RESULTS_LOG.md.
 - The conversations were written by Claude Opus 5.5 with evidence quotes verified verbatim
   by `scripts/build_followup_eval.py`; 22 is enough to show the effect, not to rank
   rewriters.

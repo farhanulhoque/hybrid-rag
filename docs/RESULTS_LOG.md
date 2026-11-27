@@ -478,3 +478,53 @@ Decision:
 - **Kept w = 1.0**: the adoption rule is not met (no significant gain for the recommended
   pipeline on either test set). The setting stays available for no-reranker deployments,
   where a lower weight on a FiQA-like corpus is supported by the dev data.
+
+### 2026-11-27  follow-up rewrite prompt: tuned on dev, rejected on test
+
+Goal: fix the rewriter's main failure (4 of 20 test follow-ups returned unresolved) without
+fitting the test set. Dev set: [`data/k8s_followups_dev.jsonl`](../data/k8s_followups_dev.jsonl),
+26 new conversations (22 context-dependent, 4 self-contained) on topics absent from the test
+set (no shared questions or evidence spans), evidence verified verbatim.
+Variants: [`experiments/rewrite_prompts/`](../experiments/rewrite_prompts/). Rule fixed
+before running: best dev hybrid+rerank nDCG@10; ties by fewer unresolved; self-contained
+follow-ups must stay unchanged.
+
+| dev (hybrid+rerank nDCG@10) | nDCG@10 | unresolved / 22 | self-contained unchanged / 4 |
+|---|---|---|---|
+| v0 current | 0.742 | 3 | 4 |
+| v1 explicit rules | 0.771 | 0 | 3 (rephrased one) |
+| v2 + few-shot examples | 0.769 | 0 | 2 ("restartPolicy of a **ReplicaSet**": imported the old topic) |
+| v3 + name the subject first | 0.753 | 0 | 2 |
+| v4 = v1 + "copy self-contained questions word for word" | 0.790 | 0 | 3 |
+| v4 + guard (accept a rewrite only if it adds a word, by stem, from the conversation) | 0.776 | 0 | 4 |
+
+v4 + guard met every rule on dev and was run once on the 22 test conversations
+(`results/k8s-followups/20261127-181741`), paired against the shipped prompt
+(`20261127-121754`):
+
+| test, new - old | Δ nDCG@10 |
+|---|---|
+| hybrid+rerank | -0.015 [-0.115, +0.104] (not shown) |
+| dense | -0.105 [-0.217, -0.013] * |
+
+Unresolved follow-ups on test fell from 4 to 2, but retrieval did not improve.
+
+Observations (from reading the 15 rewrites that differ):
+- The new prompt restructures instead of substituting: "Is there a limit on how much data a
+  ConfigMap can hold?" -> "What is the limit on the amount of data a ConfigMap can hold?"
+  (dense 1.00 -> 0.63). Same meaning, further from the documentation's wording.
+- It sometimes replaces the referent with words from the previous *answer*: "over a
+  ResourceQuota" -> "over the total resource consumption in a namespace" (1.00 -> 0.29).
+- The guard rejects ellipsis expansions that add only function words ("And a readiness
+  probe?" -> "What does a readiness probe do?" adds no content word), a case the dev set
+  did not contain.
+- 26 dev conversations were too few: the dev gain (+0.034) was within noise and the
+  choices it rewarded did not generalize.
+
+Decision:
+- **Reverted** to the original prompt and removed the guard. The restored prompt reproduces
+  the original test run exactly (`20261127-181910`: identical rewrites and metrics).
+- Kept: the dev set, the prompt variants, `eval_followups.py --prompt`, and this record.
+- The 22-item test set has now been used for one comparison. Next attempt needs a larger
+  dev set, a variant that only substitutes the reference and keeps every other word, and a
+  fresh test set.

@@ -139,3 +139,4 @@ def test_rewrite_followup_uses_history_and_fails_open():
 
     assert rewrite_followup(Broken(), "And readiness?", history) == "And readiness?"
     assert rewrite_followup(Rambling(), "And readiness?", history) == "And readiness?"
+

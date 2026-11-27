@@ -1,8 +1,9 @@
 # Follow-up rewriting: 22 conversations
 
 - Eval set: `data/k8s_followups.jsonl` (hand-written, evidence verified verbatim)  |  index `k8s__structural-300`
-- Rewriter: `llama3.1:8b-8k`, temperature 0; rewrite p50 177 ms, p95 216 ms
-- Rewrites that changed the question: 16 of 22; self-contained follow-ups left unchanged: 2 of 2
+- Rewriter: `llama3.1:8b-8k`, temperature 0; rewrite p50 188 ms, p95 226 ms
+- Rewrite prompt: `built-in (generate/prompts.py)`
+- Rewrites that changed the question: 16 of 22; context-dependent follow-ups left unresolved (unchanged): 4 of 20; self-contained follow-ups left unchanged: 2 of 2
 - Intervals: 95% bootstrap over conversations; `*` = paired interval excludes 0
 
 ## dense
