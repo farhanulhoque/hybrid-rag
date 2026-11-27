@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+data/indexes
+data/qdrant
+data/cache
+data/beir
+results
+docs
+tests

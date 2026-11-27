@@ -1,0 +1,43 @@
+# Two ways to use this file:
+#
+#   docker compose up -d qdrant          Qdrant only; run the app on the host
+#                                        (set QDRANT_URL=http://localhost:6333 in .env)
+#   docker compose up -d --build         Qdrant + the API in containers (API on :8100)
+#
+# The API container reaches services on your machine (the LLM Gateway on :8000, Ollama on
+# :11434) through host.docker.internal.
+services:
+  qdrant:
+    image: qdrant/qdrant:latest   # pin a version tag once you have picked one
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args:
+        INSTALL_EXTRAS: ""        # "[rerank]" to include the cross-encoder
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://host.docker.internal:8000/v1}
+      LLM_FALLBACK_BASE_URL: ${DOCKER_LLM_FALLBACK_BASE_URL:-http://host.docker.internal:11434/v1}
+      DATA_DIR: /app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # needed on Linux; harmless elsewhere
+    ports:
+      - "8100:8100"
+    volumes:
+      - ./data:/app/data          # indexes, caches and corpora persist on the host
+      - ./results:/app/results
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+
+volumes:
+  qdrant_storage:

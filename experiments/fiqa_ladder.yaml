@@ -1,0 +1,11 @@
+# Second benchmark, different domain: BEIR FiQA-2018 (57,638 docs, 648 test queries).
+# Embedding 57k passages takes a while the first time; vectors are cached after that.
+#   rag data beir fiqa
+#   rag eval experiments/fiqa_ladder.yaml
+name: fiqa-ladder
+corpus: data/beir/fiqa/corpus.jsonl
+eval_set: data/beir/fiqa/eval.jsonl
+chunker: "fixed:400:0"
+variants: [dense, bm25, hybrid, hybrid+rerank]
+baseline: dense
+ks: [1, 3, 5, 10]

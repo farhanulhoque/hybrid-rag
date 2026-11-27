@@ -1,0 +1,13 @@
+# Chunking sweep on the sample corpus: same eval set, same retriever, different chunkers.
+# Gold labels are character spans, so the comparison is fair across chunkers.
+name: sample-chunking
+corpus: data/sample/corpus
+eval_set: data/sample/eval.jsonl
+chunkers:
+  - "fixed:120:0"
+  - "fixed:120:30"
+  - "sentence:120:1"
+  - "structural:150"
+variants: [hybrid]
+baseline: "fixed:120:0 / hybrid"
+ks: [1, 3, 5, 10]
