@@ -74,6 +74,27 @@ def test_reranker_reorders_candidates():
     assert out[0].trace["pre_rerank_rank"] == 3
 
 
+def test_rerank_time_is_reported_as_a_component_of_retrieve(sample_index, settings, llm, store):
+    import time
+
+    from hybridrag.generate.generator import Generator
+    from hybridrag.pipeline import RAGPipeline
+
+    class Slow:
+        name = "slow"
+
+        def score(self, query, chunks):
+            time.sleep(0.05)
+            return [0.0] * len(chunks)
+
+    base = RetrievalStack(sample_index, settings, llm, store).get("hybrid")
+    rr = RerankedRetriever(base, Slow(), fetch_k=10)
+    assert rr.last_rerank_ms is None
+    t = RAGPipeline(rr, Generator(llm)).run("How long is the bootstrap token valid?").timings_ms
+    assert 50 <= t["rerank"] <= t["retrieve"]
+    assert t["total"] == pytest.approx(t["retrieve"] + t["generate"])  # rerank not double-counted
+
+
 def test_unknown_variant(sample_index, settings, llm, store):
     with pytest.raises(ValueError):
         RetrievalStack(sample_index, settings, llm, store).get("magic")

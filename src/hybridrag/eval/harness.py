@@ -85,6 +85,7 @@ class Row:
     latency_ms: np.ndarray
     index_stats: dict[str, Any]
     summary: dict[str, dict] = field(default_factory=dict)  # metric -> {mean, lo, hi}
+    rerank_ms: np.ndarray | None = None  # scoring time alone (a component of latency_ms)
     deltas: dict[str, dict] = field(default_factory=dict)  # metric -> paired delta vs baseline
 
 
@@ -159,10 +160,13 @@ def run_experiment(
             retriever = stack.get(variant)
             metrics: dict[str, list[float]] = {}
             latencies: list[float] = []
+            rerank_latencies: list[float] = []
             for ex in track(examples, f"retrieval: {label}"):
                 t0 = time.perf_counter()
                 results = retriever.retrieve(ex.question, depth)
                 latencies.append((time.perf_counter() - t0) * 1000)
+                if (rr_ms := getattr(retriever, "last_rerank_ms", None)) is not None:
+                    rerank_latencies.append(rr_ms)
                 units = ranked_units(ex, results)
                 m = all_metrics(units, ex.gold_units(), cfg.ks)
                 for name, val in m.items():
@@ -173,12 +177,14 @@ def run_experiment(
                     "top_chunks": [r.chunk.id for r in results[:max_k]],
                     "metrics": {k: m[k] for k in m if k.endswith(f"@{max_k}")},
                     "latency_ms": round(latencies[-1], 2),
+                    **({"rerank_ms": round(rerank_latencies[-1], 2)} if rerank_latencies else {}),
                 })
             rows.append(Row(
                 label, chunker, variant,
                 {k: np.asarray(v) for k, v in metrics.items()},
                 np.asarray(latencies),
                 {k: index.manifest[k] for k in ("num_docs", "num_chunks", "avg_chunk_words")},
+                rerank_ms=np.asarray(rerank_latencies) if rerank_latencies else None,
             ))
 
     baseline = cfg.baseline or rows[0].label
@@ -193,6 +199,9 @@ def run_experiment(
         r.summary = {m: _ci(v, cfg) for m, v in r.per_query.items()}
         r.summary["latency_ms"] = {"p50": float(np.percentile(r.latency_ms, 50)),
                                    "p95": float(np.percentile(r.latency_ms, 95))}
+        if r.rerank_ms is not None:
+            r.summary["latency_ms"]["rerank_p50"] = float(np.percentile(r.rerank_ms, 50))
+            r.summary["latency_ms"]["rerank_p95"] = float(np.percentile(r.rerank_ms, 95))
         if r is not base:
             r.deltas = {m: d for m, v in r.per_query.items() if (d := _paired(v, base.per_query[m], cfg))}
 

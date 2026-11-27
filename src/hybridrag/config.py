@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
     reranker_device: str = ""
     reranker_batch_size: int = 32
+    # Half precision on CUDA (ignored on CPU). fp32 does not use tensor cores: on an RTX 5070,
+    # bge-reranker-v2-m3 over 50 candidates took ~470 ms in fp32 vs ~135 ms in fp16, with
+    # identical top-10 rankings on the sample queries.
+    reranker_fp16: bool = True
 
     # --- retrieval defaults ----------------------------------------------
     rrf_k: int = 60

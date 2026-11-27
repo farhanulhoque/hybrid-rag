@@ -22,16 +22,17 @@ from hybridrag.vectorstore import VectorStore
 FIRST_STAGE = ("dense", "bm25", "hybrid")
 VARIANTS = tuple(v for b in FIRST_STAGE for v in (b, f"{b}+rerank"))
 
-_reranker_cache: dict[tuple[str, str], Reranker] = {}
+_reranker_cache: dict[tuple[str, str, bool], Reranker] = {}
 
 
 def get_reranker(settings: Settings) -> Reranker:
     if settings.llm_backend == "offline":
         return LexicalOverlapReranker()
-    key = (settings.reranker_model, settings.reranker_device)
+    key = (settings.reranker_model, settings.reranker_device, settings.reranker_fp16)
     if key not in _reranker_cache:
         _reranker_cache[key] = CrossEncoderReranker(
-            settings.reranker_model, settings.reranker_device, settings.reranker_batch_size
+            settings.reranker_model, settings.reranker_device, settings.reranker_batch_size,
+            fp16=settings.reranker_fp16,
         )
     return _reranker_cache[key]
 

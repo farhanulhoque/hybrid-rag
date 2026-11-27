@@ -33,6 +33,10 @@ class RAGPipeline:
         t0 = time.perf_counter()
         retrieved = self.retriever.retrieve(question, k)
         t["retrieve"] = (time.perf_counter() - t0) * 1000
+        # "rerank" is a component of "retrieve", not an extra stage.
+        rerank_ms = getattr(self.retriever, "last_rerank_ms", None)
+        if rerank_ms is not None:
+            t["rerank"] = rerank_ms
 
         t0 = time.perf_counter()
         answer = self.generator.answer(question, [r.chunk for r in retrieved])
@@ -47,5 +51,5 @@ class RAGPipeline:
                 final = enforce(answer, verification)
                 if final.text != answer.text:
                     draft, answer = answer, final
-        t["total"] = sum(t.values())
+        t["total"] = t["retrieve"] + t["generate"] + t.get("verify", 0.0)
         return RAGResult(question, self.retriever.name, answer, retrieved, verification, draft, t)
