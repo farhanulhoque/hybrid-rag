@@ -1,0 +1,6 @@
+# llama3.1:8b with an 8k context window.
+# Ollama loads llama3.1:8b with a 4096-token context by default and silently truncates
+# the FRONT of longer prompts (system rules + early sources). Five ~600-word sources
+# overflow it. Create with:  ollama create llama3.1:8b-8k -f ollama/llama3.1-8b-8k.Modelfile
+FROM llama3.1:8b
+PARAMETER num_ctx 8192

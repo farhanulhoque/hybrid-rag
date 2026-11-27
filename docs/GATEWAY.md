@@ -113,6 +113,12 @@ context and truncate silently, which looks like the model ignoring sources. With
 Ollama, raise the context length (a `num_ctx` parameter in a Modelfile, or the server's
 context-length setting) and confirm with a query whose answer is in the last source.
 
+**Use `127.0.0.1`, not `localhost`, on Windows.** Windows resolves `localhost` to IPv6
+`::1` first; Ollama (and many local servers) listen on IPv4 only, so every *new*
+connection waits ~2 s before falling back (measured: 2,047 ms vs 8 ms). httpx drops idle
+keep-alive connections after ~5 s, so a served API pays it again after any pause, and it
+lands in the reported retrieval latency. `.env.example` uses `127.0.0.1` for this reason.
+
 ## Embeddings elsewhere
 
 If the gateway handles chat only:
