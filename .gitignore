@@ -11,3 +11,6 @@ data/qdrant/
 data/cache/
 data/beir/
 # results/ is committed: every reported number traces to a run directory
+
+data/raw/
+data/k8s/
