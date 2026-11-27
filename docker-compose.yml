@@ -5,10 +5,12 @@
 #   docker compose up -d --build         Qdrant + the API in containers (API on :8100)
 #
 # The API container reaches services on your machine (the LLM Gateway on :8000, Ollama on
-# :11434) through host.docker.internal.
+# :11434) through host.docker.internal. Verified on Docker Desktop for Windows with Ollama
+# bound to 127.0.0.1. On Linux Docker, host services must listen on an address the docker
+# bridge can reach (e.g. OLLAMA_HOST=0.0.0.0).
 services:
   qdrant:
-    image: qdrant/qdrant:latest   # pin a version tag once you have picked one
+    image: qdrant/qdrant:v1.20.2   # pinned: same minor as qdrant-client 1.20.x
     ports:
       - "6333:6333"
     volumes:
@@ -28,6 +30,10 @@ services:
       LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://host.docker.internal:8000/v1}
       LLM_FALLBACK_BASE_URL: ${DOCKER_LLM_FALLBACK_BASE_URL:-http://host.docker.internal:11434/v1}
       DATA_DIR: /app/data
+      # The image is built without the reranker by default (INSTALL_EXTRAS=""), so the
+      # container cannot serve "+rerank" variants; set DOCKER_DEFAULT_VARIANT=hybrid+rerank
+      # together with INSTALL_EXTRAS="[rerank]".
+      DEFAULT_VARIANT: ${DOCKER_DEFAULT_VARIANT:-hybrid}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # needed on Linux; harmless elsewhere
     ports:

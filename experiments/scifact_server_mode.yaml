@@ -1,0 +1,13 @@
+# Phase 5 check: the same SciFact first stage against the Qdrant *server* instead of
+# embedded Qdrant. Only the vector store differs, so every metric should match
+# results/scifact-ladder exactly. (Rerank rows are omitted: identical hybrid candidates
+# imply identical reranker input.)
+#   docker compose up -d qdrant
+#   QDRANT_URL=http://127.0.0.1:6333 rag eval experiments/scifact_server_mode.yaml
+name: scifact-server-mode
+corpus: data/beir/scifact/corpus.jsonl
+eval_set: data/beir/scifact/eval.jsonl
+chunker: "fixed:400:0"
+variants: [dense, bm25, hybrid]
+baseline: dense
+ks: [1, 3, 5, 10]

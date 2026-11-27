@@ -26,6 +26,7 @@ from hybridrag.llm.base import LLM, LLMError
 from hybridrag.llm.factory import build_llm
 from hybridrag.pipeline import RAGPipeline
 from hybridrag.retrieval.factory import VARIANTS, RetrievalStack
+from hybridrag.retrieval.rerank import RerankerUnavailable
 from hybridrag.vectorstore import VectorStore
 
 
@@ -133,6 +134,11 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
     @app.exception_handler(LLMError)
     async def _llm_error(_: Request, exc: LLMError) -> JSONResponse:
         return JSONResponse(status_code=502, content={"error": "llm_unavailable", "detail": str(exc)})
+
+    @app.exception_handler(RerankerUnavailable)
+    async def _no_reranker(_: Request, exc: RerankerUnavailable) -> JSONResponse:
+        # 503, not 500: the request is valid, this deployment lacks the component.
+        return JSONResponse(status_code=503, content={"error": "reranker_unavailable", "detail": str(exc)})
 
     @app.exception_handler(FileNotFoundError)
     async def _not_found(_: Request, exc: FileNotFoundError) -> JSONResponse:

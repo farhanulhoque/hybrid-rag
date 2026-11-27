@@ -9,6 +9,10 @@ from hybridrag.retrieval.base import Retriever
 from hybridrag.text import containment
 
 
+class RerankerUnavailable(RuntimeError):
+    """A "+rerank" variant was requested but the cross-encoder dependency is not installed."""
+
+
 class Reranker(Protocol):
     name: str
 
@@ -32,7 +36,7 @@ class CrossEncoderReranker:
         try:
             from sentence_transformers import CrossEncoder
         except ImportError as e:
-            raise RuntimeError(
+            raise RerankerUnavailable(
                 'Reranking needs the optional dependency: pip install -e ".[rerank]"  '
                 "(install a CUDA build of torch first if you want GPU inference)"
             ) from e

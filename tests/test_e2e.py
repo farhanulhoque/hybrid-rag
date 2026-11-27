@@ -75,6 +75,20 @@ def test_api(settings, llm, store, sample_index):
     assert client.post("/query", json={"question": ""}).status_code == 422
 
 
+def test_api_reports_missing_reranker_as_503(settings, llm, store, sample_index, monkeypatch):
+    import hybridrag.retrieval.factory as factory
+    from hybridrag.retrieval.rerank import RerankerUnavailable
+
+    def missing(_settings):
+        raise RerankerUnavailable('Reranking needs the optional dependency: pip install -e ".[rerank]"')
+
+    monkeypatch.setattr(factory, "get_reranker", missing)
+    client = TestClient(create_app(settings, llm, store))
+    r = client.post("/query", json={"question": "x", "variant": "hybrid+rerank"})
+    assert r.status_code == 503 and r.json()["error"] == "reranker_unavailable"
+    assert client.post("/query", json={"question": "x", "variant": "hybrid"}).status_code == 200
+
+
 def test_synthetic_eval_set_labels_are_chunking_invariant(settings, llm, store, sample_index):
     pool = RetrievalStack(sample_index, settings, llm, store).get("hybrid")
     rows, stats = build_eval_set(sample_index, llm, n=10, seed=1, pool_retriever=pool, pool_depth=3)
