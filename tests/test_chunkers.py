@@ -56,6 +56,20 @@ def test_structural_chunker_respects_headings():
     assert all(count_words(c.text) <= 30 for c in chunks)
 
 
+def test_structural_chunker_ignores_comments_inside_code_fences():
+    text = (
+        "# Deploy\n\nRun the following.\n\n"
+        "```shell\n# Cancel this with Ctrl-C\nkubectl apply -f app.yaml\n\n# and watch it\nkubectl get pods -w\n```\n\n"
+        "## Verify\n\nCheck the pods are running.\n"
+    )
+    chunks = parse_chunker("structural:200").split(Document("d", text, "Deploy"))
+    assert {c.meta.get("section") for c in chunks} == {"Deploy", "Verify"}  # no section named after a comment
+    code = [c for c in chunks if "kubectl apply" in c.text]
+    assert len(code) == 1 and "kubectl get pods -w" in code[0].text and code[0].text.rstrip().endswith("```")
+    for c in chunks:
+        assert text[c.start:c.end] == c.text
+
+
 def test_bad_specs():
     for spec in ["nope:1", "fixed:10:10", "fixed:a"]:
         with pytest.raises(ValueError):

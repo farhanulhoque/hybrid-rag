@@ -267,6 +267,8 @@ Decision:
 
 ### 2026-11-27  k8s-chunking: four chunkers x five variants (Phase 6)
 
+> Structural rows superseded: re-measured after the chunker fix below (changes <= 0.006, same conclusions).
+
 Run: [`results/k8s-chunking/20261127-110457`](../results/k8s-chunking/20261127-110457/results.md),
 200 unreviewed questions, span-level relevance, Qdrant server.
 
@@ -295,6 +297,8 @@ Decision:
 
 ### 2026-11-27  k8s-chunking-control: questions from fixed:200:0 passages (Phase 6)
 
+> Structural rows superseded: re-measured after the chunker fix below (changes <= 0.006, same conclusions).
+
 Run: [`results/k8s-chunking-control/20261127-113035`](../results/k8s-chunking-control/20261127-113035/results.md),
 100 questions generated from `fixed:200:0` passages, same method, variants dense and
 hybrid+rerank.
@@ -320,3 +324,43 @@ Decision:
   unchanged: these numbers do not justify changing it in either direction.
 - Added the bias to docs/EVAL_SET.md with the measured effect and the control as the
   mitigation.
+
+### 2026-11-27  structural chunker: code-fence bug, fix and re-measurement
+
+Found through the web UI: source cards showed shell comments ("# Cancel this when you're
+happy with it (Ctrl-C)") as section headings.
+
+Observations:
+- The structural chunker matched `^#{1,6} ` on stripped lines with no notion of code
+  fences. In the Kubernetes corpus 885 of 4,845 "headings" (18%) were comments inside
+  ``` blocks, in 118 of 403 pages: code blocks were cut apart and filed under comments.
+- Fixed: headings only outside fences (CommonMark indent rule), and a fenced block stays
+  one unit across blank lines. Structural chunks: 5,196 -> 4,386 (avg 104 -> 124 words);
+  16 chunks still start inside a fence, from code blocks over 300 words.
+- `rag ingest` without `--force` would have silently reused the stale index (the spec
+  string `structural:300` did not change); rebuilt with `--force`, collection count
+  verified (4,386 points).
+- Re-run: [`k8s-chunking/20261127-120336`](../results/k8s-chunking/20261127-120336/results.md),
+  [`k8s-chunking-control/20261127-120600`](../results/k8s-chunking-control/20261127-120600/results.md).
+
+| structural:300 | before fix | after fix |
+|---|---|---|
+| hybrid+rerank nDCG@10 (main) | 0.863 | 0.866 |
+| vs fixed:200:0, hybrid+rerank (main) | +0.061 * | +0.064 * |
+| vs fixed:200:0, dense (main) | +0.124 * | +0.125 * |
+| vs fixed:200:0, hybrid+rerank (control) | -0.099 * | -0.093 * |
+| hybrid+rerank vs dense, same chunker | +0.147 * | +0.149 * |
+
+Decision:
+- Fix kept; README and EVAL_SET.md now quote the re-measured runs; the earlier runs
+  (`20261127-110457`, `20261127-113035`) stay in `results/` as superseded.
+- No conclusion changed. The chunking verdict ("not shown with synthetic questions")
+  stands, and the question-chunk affinity effect does not depend on the bug.
+- Robustness check on the control: structural:300 can reach only 136 of its 142 gold
+  spans (questions written from fixed windows sometimes straddle a section boundary).
+  Restricted to the 95 queries whose spans it fully reaches, structural still loses to
+  fixed:200:0: hybrid+rerank nDCG@10 -0.075 [-0.124, -0.026] *, dense recall@10
+  -0.076 [-0.151, -0.005] *. About a fifth of the reversal was the reachability
+  handicap; the rest is affinity.
+- Unaffected: SciFact and FiQA (fixed chunker), the sample corpus (no `#` lines inside
+  fences), and the eval-set labels (character spans in the source documents).

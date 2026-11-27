@@ -360,7 +360,7 @@ the model, 2 not self-contained; 95 extra gold spans from pooling; mean lexical 
 0.40. **Human review: not yet done** (`rag evalset review data/k8s_eval.jsonl --n 50`);
 the numbers below are on all 200 unreviewed items.
 
-[`results/k8s-chunking/20261127-110457`](results/k8s-chunking/20261127-110457/results.md),
+[`results/k8s-chunking/20261127-120336`](results/k8s-chunking/20261127-120336/results.md),
 nDCG@10:
 
 | chunker (chunks, avg words) | dense | bm25 | hybrid | dense+rerank | hybrid+rerank |
@@ -368,20 +368,25 @@ nDCG@10:
 | fixed:200:0 (2,918, 186) | 0.592 | 0.582 | 0.646 | 0.772 | 0.802 |
 | fixed:200:50 (3,691, 191) | 0.603 | 0.613 | 0.672 | 0.794 | 0.819 |
 | sentence:200:1 (3,305, 178) | 0.603 | 0.609 | 0.677 | 0.816 | 0.832 |
-| structural:300 (5,196, 104) | 0.716 | 0.638 | 0.742 | 0.856 | 0.863 |
+| structural:300 (4,386, 124) | 0.717 | 0.635 | 0.740 | 0.857 | 0.866 |
 
 - **The ranking of retrieval variants matches SciFact exactly** (hybrid+rerank >
   dense+rerank > hybrid > dense > bm25 for structural:300 and fixed:200:0), so the lift is
   not an artifact of synthetic labels. hybrid+rerank vs dense on the same chunker:
-  +0.147\* (structural:300) to +0.210\* (fixed:200:0).
+  +0.149\* (structural:300) to +0.210\* (fixed:200:0).
 - **The chunking comparison does not survive a control.** structural:300 beats
-  fixed:200:0 here (dense +0.124\*, hybrid+rerank +0.061\*), but on a control set of
+  fixed:200:0 here (dense +0.125\*, hybrid+rerank +0.064\*), but on a control set of
   100 questions generated from fixed:200:0 passages
-  ([`results/k8s-chunking-control/20261127-113035`](results/k8s-chunking-control/20261127-113035/results.md))
-  the result reverses (hybrid+rerank -0.099\*). The chunker that supplied the passages
-  wins. Every chunker could reach the evidence (≥ 294 of 295 gold spans), so this is
-  question-to-chunk affinity, not split evidence. **Which chunker is best is not shown**
+  ([`results/k8s-chunking-control/20261127-120600`](results/k8s-chunking-control/20261127-120600/results.md))
+  the result reverses (hybrid+rerank -0.093\*). The chunker that supplied the passages
+  wins. On the main set every chunker can reach the evidence (≥ 294 of 295 gold spans);
+  on the control set structural:300 reaches 136 of 142, and restricted to the 95 queries
+  it fully reaches, it still loses (-0.075\*). So this is question-to-chunk affinity,
+  not split evidence. **Which chunker is best is not shown**
   by synthetic single-passage questions; it needs hand-written questions.
+- These are re-measured after fixing a structural-chunker bug (shell `# comments` inside
+  code fences were treated as headings: 18% of "headings", 118 of 403 pages). The fix
+  moved every structural number by at most 0.006 and changed no conclusion.
 - Overlap (fixed:200:50 vs fixed:200:0) shows no effect on the main set
   (dense +0.011) and hurts on the control set (dense -0.051\*).
 

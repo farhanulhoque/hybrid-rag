@@ -117,7 +117,7 @@ queries the confidence intervals are too wide to separate neighbouring variants.
 | Single-passage questions | No multi-hop, no "not in the corpus" | Hand-write a small hard subset |
 | Easy questions (first sentence, definitions) | Compresses differences at the top | Review criterion 4; cap per document |
 | Pooling uses your own retriever | Extra labels favour what hybrid already finds | Keep `pooled: true` marked; report with and without |
-| Generation-unit affinity: questions are written from one chunker's passages | That chunker wins any chunking comparison. Measured on Kubernetes docs: structural:300 beat fixed:200 by +0.061 nDCG with questions from structural chunks, and lost by -0.099 with questions from fixed:200 chunks (both significant) | Do not rank chunkers on single-source synthetic questions. Generate a control set from a different chunker (`experiments/k8s_chunking_control.yaml`); trust only conclusions that hold on both, or use hand-written questions |
+| Generation-unit affinity: questions are written from one chunker's passages | That chunker wins any chunking comparison. Measured on Kubernetes docs: structural:300 beat fixed:200 by +0.064 nDCG with questions from structural chunks, and lost by -0.093 with questions from fixed:200 chunks (both significant) | Do not rank chunkers on single-source synthetic questions. Generate a control set from a different chunker (`experiments/k8s_chunking_control.yaml`); trust only conclusions that hold on both, or use hand-written questions |
 | One annotator | Unmeasured subjectivity | Have a second person review 30 items; report agreement |
 
 State these in your write-up. Naming the limits of your own instrument is part of the

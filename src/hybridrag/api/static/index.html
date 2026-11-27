@@ -166,6 +166,11 @@ body.has-result .chips { display: none; }
 .answer { font: 400 20px/1.62 var(--serif); letter-spacing: -.005em; white-space: pre-line; overflow-wrap: anywhere; }
 .answer code, .src .body code { font: 500 .8em var(--mono); background: var(--paper-2); border: 1px solid var(--rule-2); border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
 .answer strong { font-weight: 600; }
+.src .body pre.blk { margin: 4px 0; padding: 7px 9px; border-radius: 8px; background: var(--paper-2); border: 1px solid var(--rule-2); font: 11.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.lowrel { border: 1px solid var(--rule); border-left: 3px solid var(--warn); background: var(--card); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+.lowrel b { color: var(--ink); }
+.pill.low { background: var(--warn-soft); color: var(--warn); }
+.verdicts:empty { display: none; }
 .src .body .h { display: block; font: 600 12.5px/1.4 var(--sans); color: var(--ink); letter-spacing: .01em; }
 .src .body .h::before { content: "§ "; color: var(--accent); }
 .answer .sent {
@@ -591,12 +596,21 @@ footer.foot a { color: inherit; }
       for (const m of s.matchAll(re)) { parent.append(s.slice(last, m.index), el("mark", {}, m[0])); last = m.index + m[0].length; }
       parent.append(s.slice(last));
     };
-    const lines = text.replace(/[ \t]*\{#[^}\n]*\}/g, "").replace(/\n{3,}/g, "\n\n").split("\n");
+    const lines = text.replace(/\n{3,}/g, "\n\n").split("\n");
+    let code = null;  // open <pre> while inside a ``` fence: "# ..." there is a comment, not a heading
     for (let i = 0; i < lines.length; i++) {
-      const h = lines[i].match(/^\s*#{1,6}\s+(.*)$/);
-      if (h) { const sp = el("span", { class: "h" }); add(sp, h[1]); node.append(sp); if (lines[i + 1] === "") i++; }
-      else add(node, lines[i] + (i < lines.length - 1 ? "\n" : ""));
+      const line = lines[i];
+      if (/^ {0,3}(```|~~~)/.test(line)) {
+        if (code) { node.append(code); code = null; if (lines[i + 1] === "") i++; }
+        else code = el("pre", { class: "blk" });
+        continue;
+      }
+      if (code) { add(code, line + "\n"); continue; }
+      const h = line.match(/^ {0,3}#{1,6}\s+(.*)$/);
+      if (h) { const sp = el("span", { class: "h" }); add(sp, h[1].replace(/\s*\{#[^}]*\}\s*$/, "")); node.append(sp); if (lines[i + 1] === "") i++; }
+      else add(node, line + (i < lines.length - 1 ? "\n" : ""));
     }
+    if (code) node.append(code);  // passage ends inside a fence
   }
 
   function render(mode, question, data) {
@@ -615,7 +629,7 @@ footer.foot a { color: inherit; }
     $("#qecho").textContent = question;
 
     const cited = new Set(mode === "query" ? data.citations.map((c) => c.marker) : []);
-    renderRail(retrieved, cited, mode);
+    renderRail(retrieved, cited, mode, mode === "query" && data.abstained);
     if (mode === "query") renderAnswer(data, retrieved.length);
     else renderSourcesOnly();
     renderJourney(retrieved, cited);
@@ -703,11 +717,21 @@ footer.foot a { color: inherit; }
     if (t.dense_rank != null) out.push(el("span", { class: "pill", title: "Rank from vector search", text: `dense #${Math.round(t.dense_rank)}` }));
     if (t.bm25_rank != null) out.push(el("span", { class: "pill", title: "Rank from keyword search", text: `bm25 #${Math.round(t.bm25_rank)}` }));
     if (t.pre_rerank_rank != null) out.push(el("span", { class: "pill", title: "Rank before the cross-encoder", text: `fused #${Math.round(t.pre_rerank_rank)}` }));
-    if (t.rerank != null) out.push(el("span", { class: "pill r", title: "Cross-encoder relevance score", text: `rerank ${t.rerank.toFixed(3)}` }));
+    if (t.rerank != null) out.push(el("span", { class: "pill r", title: "Cross-encoder relevance score (0 to 1)", text: `rerank ${t.rerank < 0.001 ? "<0.001" : t.rerank.toFixed(3)}` }));
     return out;
   }
-  function renderRail(retrieved, cited, mode) {
+  // The cross-encoder's score is a calibrated-ish probability; near 0 means "not about this".
+  const LOW_REL = 0.01;
+  function renderRail(retrieved, cited, mode, abstained) {
     const rail = $("#rail"); rail.replaceChildren();
+    const scores = retrieved.map((r) => r.trace.rerank).filter((x) => x != null);
+    const allLow = scores.length === retrieved.length && scores.length > 0 && Math.max(...scores) < LOW_REL;
+    if (abstained || allLow) {
+      rail.append(el("div", { class: "lowrel" },
+        el("b", { text: abstained ? "Nothing here answers the question. " : "These passages look unrelated. " }),
+        allLow ? "Every reranker score is near 0: these are the nearest passages in the corpus, not relevant ones. Try another corpus or rephrase."
+               : "These are the passages the model read before declining to answer."));
+    }
     for (const r of retrieved) {
       const isCited = cited.has(r.rank);
       const body = el("div", { class: "body clamp" }); body.dataset.raw = r.text; renderBody(body, r.text, []);
@@ -715,7 +739,8 @@ footer.foot a { color: inherit; }
       const card = el("article", { class: "src" + (isCited ? " cited" : mode === "query" ? " uncited-src" : ""), "data-n": r.rank },
         el("header", {}, el("span", { class: "num", text: r.rank }), el("h4", { text: r.title || r.doc_id })),
         el("div", { class: "where", text: `${r.doc_id} · chars ${r.start.toLocaleString()}–${r.end.toLocaleString()}` }),
-        body, el("div", { class: "foot" }, ...rankPills(r.trace), more));
+        body, el("div", { class: "foot" }, ...rankPills(r.trace),
+          r.trace.rerank != null && r.trace.rerank < LOW_REL ? el("span", { class: "pill low", text: "low relevance" }) : null, more));
       card.addEventListener("mouseenter", () => focusSource([r.rank], null, false));
       card.addEventListener("mouseleave", clearFocus);
       rail.append(card);

@@ -106,8 +106,27 @@ class SentenceChunker:
         return _make(doc, _pack(sentence_spans(doc.text), doc.text, self.max_words, self.overlap_sentences))
 
 
-_HEADING_RE = re.compile(r"^#{1,6}\s+(.*)$")
+_HEADING_RE = re.compile(r"^ {0,3}#{1,6}\s+(.*)$")  # CommonMark: at most 3 spaces of indent
 _BLOCK_RE = re.compile(r"\S(?:.*\S)?(?:\n(?!\s*\n).*\S.*)*")  # runs of non-blank lines
+_FENCE_RE = re.compile(r"^ {0,3}(```|~~~)")
+
+
+def _fenced_ranges(text: str) -> list[tuple[int, int]]:
+    """Character ranges of fenced code blocks (``` or ~~~), fence lines included. A `# comment`
+    inside one is code, not a heading. An unclosed fence runs to the end of the text."""
+    ranges: list[tuple[int, int]] = []
+    pos, open_at, marker = 0, None, ""
+    for line in text.split("\n"):
+        m = _FENCE_RE.match(line)
+        if m and open_at is None:
+            open_at, marker = pos, m.group(1)
+        elif m and m.group(1) == marker:
+            ranges.append((open_at, pos + len(line)))
+            open_at = None
+        pos += len(line) + 1
+    if open_at is not None:
+        ranges.append((open_at, len(text)))
+    return ranges
 
 
 @dataclass
@@ -124,7 +143,13 @@ class StructuralChunker:
 
     def split(self, doc: Document) -> list[Chunk]:
         text = doc.text
+        fences = _fenced_ranges(text)
+
+        def fence_id(pos: int) -> int | None:
+            return next((i for i, (a, b) in enumerate(fences) if a <= pos < b), None)
+
         # 1) paragraphs = blocks of consecutive non-blank lines; a heading line is its own block.
+        #    Lines inside fenced code are never headings.
         blocks: list[tuple[int, int, bool]] = []
         for m in _BLOCK_RE.finditer(text):
             pos = m.start()
@@ -132,7 +157,7 @@ class StructuralChunker:
             for line in m.group(0).split("\n"):
                 line_start, line_end = pos, pos + len(line)
                 pos = line_end + 1
-                if _HEADING_RE.match(line.strip()):
+                if _HEADING_RE.match(line) and fence_id(line_start) is None:
                     if run_start is not None:
                         blocks.append((run_start, prev_end, False))
                         run_start = None
@@ -143,6 +168,16 @@ class StructuralChunker:
                     prev_end = line_end
             if run_start is not None:
                 blocks.append((run_start, prev_end, False))
+
+        # A fenced code block with blank lines inside is still one unit: merge its pieces.
+        merged: list[tuple[int, int, bool]] = []
+        for b in blocks:
+            fid = fence_id(b[0])
+            if merged and not b[2] and not merged[-1][2] and fid is not None and fid == fence_id(merged[-1][1] - 1):
+                merged[-1] = (merged[-1][0], b[1], False)
+            else:
+                merged.append(b)
+        blocks = merged
 
         # 2) group into sections at headings; pack paragraphs inside each section.
         spans: list[tuple[int, int]] = []
@@ -161,7 +196,7 @@ class StructuralChunker:
         for s, e, is_heading in blocks:
             if is_heading:
                 flush()
-                section_title = _HEADING_RE.match(text[s:e].strip()).group(1).strip()  # type: ignore[union-attr]
+                section_title = _HEADING_RE.match(text[s:e]).group(1).strip()  # type: ignore[union-attr]
                 section_units.append((s, e))  # heading travels with the first chunk of its section
             elif count_words(text[s:e]) > self.max_words:
                 section_units.extend(sentence_spans(text[s:e], base=s))
