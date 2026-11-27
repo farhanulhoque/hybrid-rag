@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -20,6 +21,13 @@ evalset_app = typer.Typer(no_args_is_help=True, help="Build and review labeled e
 data_app = typer.Typer(no_args_is_help=True, help="Download benchmark corpora.")
 app.add_typer(evalset_app, name="evalset")
 app.add_typer(data_app, name="data")
+
+# Windows defaults piped/redirected stdout to the ANSI code page (cp1252), which cannot
+# encode characters the reports print (e.g. "Δ"). Force UTF-8 before the Console binds.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure") and (_stream.encoding or "").lower().replace("-", "") != "utf8":
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 console = Console()
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
