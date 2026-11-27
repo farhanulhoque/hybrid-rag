@@ -74,3 +74,23 @@ def test_bad_specs():
     for spec in ["nope:1", "fixed:10:10", "fixed:a"]:
         with pytest.raises(ValueError):
             parse_chunker(spec)
+
+
+def test_index_built_by_an_older_chunker_version_is_rebuilt(settings, llm, store):
+    import json
+
+    from hybridrag.ingest.index import index_dir, ingest
+    from tests.conftest import SAMPLE_CORPUS
+
+    idx = ingest(SAMPLE_CORPUS, "structural:150", settings=settings, llm=llm, store=store)
+    assert idx.manifest["chunker_version"] == 2
+    path = index_dir(settings, idx.name) / "manifest.json"
+    stale = json.loads(path.read_text(encoding="utf-8"))
+    stale["chunker_version"] = 1
+    stale["created_at"] = "stale"
+    path.write_text(json.dumps(stale), encoding="utf-8")
+    again = ingest(SAMPLE_CORPUS, "structural:150", settings=settings, llm=llm, store=store)
+    assert again.manifest["chunker_version"] == 2 and again.manifest["created_at"] != "stale"
+    # an up-to-date index is reused, not rebuilt
+    third = ingest(SAMPLE_CORPUS, "structural:150", settings=settings, llm=llm, store=store)
+    assert third.manifest["created_at"] == again.manifest["created_at"]

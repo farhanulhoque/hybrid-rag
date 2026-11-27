@@ -24,6 +24,8 @@ from hybridrag.text import count_words, sentence_spans, word_spans
 
 
 class Chunker(Protocol):
+    # Implementations may define `version` (int, default 1): bump it when the same spec
+    # would now produce different chunks. ingest() rebuilds indexes built by an older version.
     spec: str
 
     def split(self, doc: Document) -> list[Chunk]: ...
@@ -131,6 +133,10 @@ def _fenced_ranges(text: str) -> list[tuple[int, int]]:
 
 @dataclass
 class StructuralChunker:
+    # Bump when the chunking behaviour changes, so existing indexes are rebuilt.
+    # 2: lines inside fenced code blocks are no longer treated as headings.
+    version = 2
+
     """Respects document structure: never crosses a markdown heading, keeps paragraphs
     whole, and records the section title in chunk metadata. Paragraphs longer than
     max_words are split on sentence boundaries. On text without headings this

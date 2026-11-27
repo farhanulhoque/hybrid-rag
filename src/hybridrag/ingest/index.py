@@ -13,6 +13,7 @@ there is exactly one source of truth for "what are the chunks".
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -26,6 +27,8 @@ from hybridrag.ingest.loaders import load_corpus
 from hybridrag.llm.base import LLM
 from hybridrag.vectorstore import VectorStore
 
+
+log = logging.getLogger(__name__)
 
 def slug(s: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
@@ -120,6 +123,12 @@ def ingest(
                 f"Index {name!r} already exists with corpus={index.manifest.get('corpus')!r}, "
                 f"chunker={index.manifest.get('chunker')!r}. Use a different --name or --force."
             )
+        built_with = index.manifest.get("chunker_version", 1)
+        if built_with != getattr(chunker, "version", 1):
+            # Same spec string, different chunking code: the stored chunks are stale.
+            log.warning("index %s was built with %s version %s; this code is version %s: rebuilding",
+                        name, chunker.spec, built_with, getattr(chunker, "version", 1))
+            index, force = None, True
 
     if index is None:
         t0 = time.time()
@@ -139,6 +148,7 @@ def ingest(
             "name": name,
             "corpus": Path(corpus_path).as_posix(),
             "chunker": chunker.spec,
+            "chunker_version": getattr(chunker, "version", 1),
             "num_docs": n_docs,
             "num_chunks": len(chunks),
             "avg_chunk_words": round(sum(words) / len(words), 1),
