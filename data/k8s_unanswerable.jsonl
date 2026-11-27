@@ -1,0 +1,60 @@
+{"id": "n00", "question": "What does Helm's --atomic flag do during an upgrade?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n01", "question": "How do I roll back a Helm release to a previous revision?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n02", "question": "How do I create an EKS cluster with eksctl?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n03", "question": "Can EKS run Pods on AWS Fargate without managing any nodes?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n04", "question": "Which port does the Docker daemon listen on for unencrypted TCP connections?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n05", "question": "How do I manage Kubernetes resources with Terraform?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n06", "question": "How does Argo CD detect drift between Git and the live cluster?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n07", "question": "How do I import an existing cluster into Rancher?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n08", "question": "How do I turn on automatic mTLS between services with Linkerd?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n09", "question": "What does the nginx.ingress.kubernetes.io/rewrite-target annotation do?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n10", "question": "How do I back up a namespace with Velero?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n11", "question": "What is a Crossplane Composition?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n12", "question": "How do I install kubectl plugins with krew?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n13", "question": "How does Skaffold rebuild images when files change?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n14", "question": "What does minikube tunnel do?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n15", "question": "How do I fetch GKE cluster credentials with gcloud?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n16", "question": "How do I encrypt Helm values files with SOPS?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n17", "question": "How do I make FluxCD reconcile a Git repository?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n18", "question": "How do I scale an AKS node pool with the az CLI?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n19", "question": "How do I create Kafka topics with the Strimzi topic operator?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n20", "question": "How do I deploy to a cluster from a GitHub Actions workflow?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n21", "question": "How many replicas does the Bitnami Redis Sentinel chart create by default?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n22", "question": "How do I push an image to a Harbor registry project?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n23", "question": "How do I run a Jenkins agent as a Kubernetes Pod?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n24", "question": "How do I deploy a function with OpenFaaS?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n25", "question": "How does Knative scale a service to zero?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n26", "question": "Which Helm command shows the values of a deployed release?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n27", "question": "How do I add a Helm chart repository?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n28", "question": "How do I configure a Terraform backend for EKS state?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "n29", "question": "How do I create an Argo CD Application that tracks a Helm chart?", "category": "near-miss", "meta": {"source": "hand-written (Claude Opus 5.5); topic absent from the corpus by grep"}}
+{"id": "o00", "question": "How is the weather today?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o01", "question": "What is a good recipe for banana bread?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o02", "question": "Who won the 2018 FIFA World Cup?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o03", "question": "How do I reverse a list in Python?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o04", "question": "What is the capital of Australia?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o05", "question": "How many calories are in an avocado?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o06", "question": "What year did the Berlin Wall fall?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o07", "question": "How do I center a div in CSS?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o08", "question": "What is the derivative of sin(x)?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o09", "question": "How long should I boil an egg for a soft yolk?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o10", "question": "Who wrote Pride and Prejudice?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o11", "question": "What is the speed of light in a vacuum?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o12", "question": "How do I train for a marathon?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o13", "question": "What does a JavaScript closure capture?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o14", "question": "How do I compute compound interest?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o15", "question": "What is the tallest mountain in Africa?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o16", "question": "How do I fix a flat bicycle tire?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o17", "question": "What is the difference between a crocodile and an alligator?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o18", "question": "How do I make a sourdough starter?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o19", "question": "Which planet has the most moons?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o20", "question": "What is the plot of Hamlet?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o21", "question": "How do I write a SQL LEFT JOIN?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o22", "question": "How often should I water a cactus?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o23", "question": "What causes the northern lights?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o24", "question": "How do I tie a bowline knot?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o25", "question": "What is the boiling point of water at sea level in Fahrenheit?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o26", "question": "How does a bill become a law in the United States?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o27", "question": "What is the best way to learn guitar chords?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o28", "question": "How do I convert Celsius to Fahrenheit?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}
+{"id": "o29", "question": "What is photosynthesis?", "category": "off-topic", "meta": {"source": "hand-written (Claude Opus 5.5)"}}

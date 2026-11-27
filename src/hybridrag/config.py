@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     fetch_k: int = 50  # candidates pulled from each first-stage retriever before fusion / rerank
     bm25_stemming: bool = True
 
+    # Relevance gate for "+rerank" variants: answer "I don't know" without calling the model
+    # when every reranked passage scores below this. 0 = off (the default, so evaluations are
+    # unaffected). The app sets it in start.ps1/start.sh; see docs/RESULTS_LOG.md for the value.
+    abstain_below: float = 0.0
+
     # --- serving ----------------------------------------------------------
     default_index: str = ""
     default_variant: str = "hybrid+rerank"

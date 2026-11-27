@@ -399,3 +399,49 @@ Decision:
   shown in the UI so a bad one is visible.
 - Prompt not tuned on these 22 items (that would fit the test set). Next: a held-out set of
   follow-ups to compare prompt variants, and answer-quality evaluation for follow-ups.
+
+### 2026-11-27  abstention: unanswerable questions and a relevance gate
+
+Questions: answerable = the 200 Kubernetes eval questions; unanswerable =
+[`data/k8s_unanswerable.jsonl`](../data/k8s_unanswerable.jsonl), 30 off-topic and 30
+near-miss (Kubernetes-adjacent topics such as Helm, eksctl, Argo CD, Linkerd that no page
+of the corpus mentions, checked by grep), written by Claude Opus 5.5. Each class split
+50/50 into dev and test (seed 0).
+Run: [`results/k8s-abstention/20261127-165947`](../results/k8s-abstention/20261127-165947/results.md)
+
+Gate: if the best cross-encoder score of the top 5 (hybrid+rerank) is below a threshold,
+answer "I don't know" without calling the model. Rule fixed before running: the highest
+threshold that skips at most 1% of answerable dev questions -> **0.347**.
+
+| test half | rate [Wilson 95% CI] |
+|---|---|
+| answerable wrongly skipped by the gate | 1/100 = 1% [0%, 5%] |
+| off-topic caught by the gate | 15/15 [80%, 100%] |
+| near-miss caught by the gate | 14/15 = 93% [70%, 99%] |
+| near-miss declined by the model alone (no gate) | 12/15 = 80% [55%, 93%] |
+| near-miss declined by gate or model | 15/15 [80%, 100%] |
+
+Observations:
+- Best-score medians: answerable 0.972, near-miss 0.024, off-topic 0.0013. The classes are
+  far apart; the threshold mostly matters for the few near-misses in between.
+- Without the gate the model answered two near-misses from its own knowledge and attached
+  citations to passages that do not say it ("port 2375 [5]", "helm get values [1][3][5]").
+  Both are correct facts, so faithfulness-by-luck; both are caught by the gate (0.11, 0.32).
+- A third "answer" was a decline in non-standard words ("the provided sources do not
+  contain information ..."); `is_abstention` only recognizes the fixed sentence, so it was
+  counted as answered. Left as is so earlier abstention numbers stay comparable; logged.
+- Gated questions return in about 0.8 s instead of 5-10 s (no generation).
+
+Decision:
+- Gate on in the app (`start.ps1` / `start.sh` set `ABSTAIN_BELOW=0.347`), off by default
+  for evaluations. Responses say which kind of abstention happened (`abstain_reason`).
+- 30 unanswerable test questions written by the same author as the system is a small,
+  friendly test; a larger, independently written set is the next step.
+
+### 2026-11-27  streaming answers
+
+`POST /query/stream` (server-sent events): sources at retrieval time, answer text while it
+is generated, verdicts last. Evaluations keep using the non-streaming path; a test asserts
+the streamed answer, citations, verdicts and passages equal `/query`'s. Measured in Chrome
+while the GPU was shared with a tuning run: sources 0.8 s, first words 4.4 s, verified
+answer 36.9 s (13 s when the GPU is not shared).

@@ -38,6 +38,9 @@ while (-not (Test-Url "http://127.0.0.1:6333/")) {
 $env:QDRANT_URL = "http://127.0.0.1:6333"
 if (-not $env:DEFAULT_INDEX) { $env:DEFAULT_INDEX = $Index }
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
+# Relevance gate: skip the model when no passage is relevant. 0.347 was chosen on a dev split
+# and measured on a held-out split (docs/RESULTS_LOG.md, "abstention").
+if (-not $env:ABSTAIN_BELOW) { $env:ABSTAIN_BELOW = "0.347" }
 
 if (-not $SkipSync) {
     Write-Host "Loading indexes into Qdrant (embeddings come from the local cache)..."

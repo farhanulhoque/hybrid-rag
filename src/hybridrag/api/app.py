@@ -104,6 +104,9 @@ class QueryResponse(BaseModel):
     timings_ms: dict[str, float]
     llm_endpoint: dict[str, str] = Field(default_factory=dict, description="Which endpoint served each call type.")
     standalone_question: str | None = Field(None, description="The rewritten follow-up, when history changed it.")
+    abstain_reason: str | None = Field(None, description=(
+        "Why the answer is 'I don't know': 'low_relevance' (no passage passed ABSTAIN_BELOW; the model "
+        "was not called) or 'model' (the model declined). Null when it answered."))
 
 
 class AppState:
@@ -188,6 +191,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
             "indexes": list_indexes(settings),
             "default_index": settings.default_index or None,
             "default_variant": settings.default_variant,
+            "abstain_below": settings.abstain_below,
             "llm_stats": st.llm.stats(),
         }
         if deep:
@@ -241,12 +245,14 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
             retrieved=_chunks_out(res.retrieved), timings_ms={k: round(v, 1) for k, v in res.timings_ms.items()},
             llm_endpoint=st.llm.stats().get("last_endpoint", {}),
             standalone_question=res.standalone_question,
+            abstain_reason=res.abstain_reason,
         )
 
     def _pipeline(req: QueryRequest) -> tuple[AppState, RetrievalStack, RAGPipeline]:
         st = get_state()
         stack = st.stack(req.index)
-        return st, stack, RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier)
+        return st, stack, RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier,
+                                      abstain_below=settings.abstain_below)
 
     @app.post("/query", response_model=QueryResponse)
     def query(req: QueryRequest) -> QueryResponse:

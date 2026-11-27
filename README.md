@@ -340,6 +340,24 @@ hand-written stand-alone question (the ceiling for any rewriter).
   by `scripts/build_followup_eval.py`; 22 is enough to show the effect, not to rank
   rewriters.
 
+### Knowing when not to answer (60 unanswerable + 200 answerable questions)
+
+[`results/k8s-abstention/20261127-165947`](results/k8s-abstention/20261127-165947/results.md).
+A relevance gate skips the model when no retrieved passage scores above a threshold; the
+threshold (0.347) was chosen on a dev half and is reported on the held-out half:
+
+| held-out half | rate [95% CI] |
+|---|---|
+| answerable questions wrongly skipped | 1 of 100 [0%, 5%] |
+| off-topic questions caught | 15 of 15 [80%, 100%] |
+| near-miss questions caught (Helm, Argo CD, ... : not in the docs) | 14 of 15 [70%, 99%] |
+| near-miss questions the model declines on its own, without the gate | 12 of 15 [55%, 93%] |
+
+Without the gate the model answered two near-misses from its own knowledge with citations
+to passages that do not support them; the gate catches both and answers in 0.8 s instead of
+5-10. It is on in the app (`start.ps1`) and off for evaluations. Questions written by
+Claude Opus 5.5; 30 held-out unanswerable questions is a small test.
+
 ### Answer quality (LLM-judged)
 
 Judge: `qwen2.5:14b`. `+ enforce` drops sentences that fail citation verification.
@@ -491,6 +509,9 @@ What has been run, as of 2026-11-27, on the setup listed under [Results](#result
 | Qdrant server mode | **Run** (`qdrant/qdrant:v1.20.2`): identical results to embedded mode on SciFact |
 | LLM Gateway as the primary endpoint | **Not run.** The gateway was not running; measurements went to Ollama directly (failover from a down primary was exercised) |
 | OpenAI profile | **Not run** (no API key) |
+| Abstention and relevance gate | **Run**: threshold chosen on a dev split, rates on a held-out split (60 unanswerable + 200 answerable questions) |
+| Streaming (`/query/stream`) | **Run** in Chrome; equality with `/query` checked by a test |
+| CI workflow (`.github/workflows/tests.yml`) | **Reproduced locally** in a clean venv without torch or `.env` (78 tests, demo); not yet run on GitHub (no remote) |
 | Follow-up rewriting and browser-side history | **Run**: retrieval measured on 22 conversations; UI walkthrough in headless Chrome (ask, follow-up, reload, reopen with 0 model calls, delete, corpus switch) |
 | Human review of the Kubernetes eval set | **Not done.** 0 of 200 items reviewed; Track B numbers are on unreviewed items |
 | `rag evalset review` (interactive) | **Not run** |
@@ -518,6 +539,8 @@ Start with `rag doctor`; it reports exactly which endpoint fails and why.
   control set for chunking decisions.
 - Retrieval latency columns exclude the query embedding (computed before timing and
   reported separately), so rows are comparable within a run.
+- Abstention is detected by the fixed "I don't know ..." sentence; a decline in other words
+  counts as an answer (seen once in 15 near-miss questions).
 - Follow-up rewriting leaves about 1 in 5 context-dependent follow-ups unresolved (4 of 20)
   and has only been measured for retrieval, on a small set; answer quality for follow-ups
   is not evaluated. History is stored in the browser's local storage, unencrypted, and is

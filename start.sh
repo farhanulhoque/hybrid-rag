@@ -17,6 +17,7 @@ curl -sf -m 2 http://127.0.0.1:6333/ >/dev/null || { echo "Qdrant did not start 
 
 export QDRANT_URL=http://127.0.0.1:6333
 export DEFAULT_INDEX="${DEFAULT_INDEX:-$INDEX}"
+export ABSTAIN_BELOW="${ABSTAIN_BELOW:-0.347}"   # relevance gate, see docs/RESULTS_LOG.md
 [ "${SKIP_SYNC:-0}" = 1 ] || { echo "Loading indexes into Qdrant..."; "$RAG" sync; }
 echo "hybridrag on http://127.0.0.1:${PORT}/  (Ctrl+C to stop)"
 exec "$RAG" serve --port "$PORT"

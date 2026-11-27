@@ -804,7 +804,10 @@ footer.foot a { color: inherit; }
   function renderAnswer(data, nSources) {
     const box = $("#answer"); box.replaceChildren(); $("#why").hidden = true;
     if (data.abstained) {
-      box.append(el("div", { class: "abstain" }, el("b", { text: "No grounded answer" }), data.answer));
+      box.append(data.abstain_reason === "low_relevance"
+        ? el("div", { class: "abstain" }, el("b", { text: "No relevant passage" }),
+            "Nothing in this corpus scored as relevant, so the model was not asked. That avoids a made-up answer and saves the wait.")
+        : el("div", { class: "abstain" }, el("b", { text: "No grounded answer" }), data.answer));
     } else if (data.claims && data.claims.length) {
       const text = data.answer; let cur = 0;
       for (const c of data.claims) {

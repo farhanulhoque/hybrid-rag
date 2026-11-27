@@ -98,3 +98,19 @@ def test_rerank_time_is_reported_as_a_component_of_retrieve(sample_index, settin
 def test_unknown_variant(sample_index, settings, llm, store):
     with pytest.raises(ValueError):
         RetrievalStack(sample_index, settings, llm, store).get("magic")
+
+
+def test_relevance_gate_abstains_without_calling_the_model(sample_index, settings, llm, store):
+    from hybridrag.generate.generator import Generator
+    from hybridrag.pipeline import RAGPipeline
+
+    rr = RetrievalStack(sample_index, settings, llm, store).get("hybrid+rerank")
+    gated = RAGPipeline(rr, Generator(llm), abstain_below=1.01)  # above any score: always gates
+    calls = llm.stats()["chat_calls"]
+    res = gated.run("When does the bootstrap token expire?")
+    assert res.answer.abstained and res.abstain_reason == "low_relevance"
+    assert llm.stats()["chat_calls"] == calls and res.timings_ms["generate"] == 0.0
+    events = list(gated.run_stream("When does the bootstrap token expire?"))
+    assert events[-1][1].abstain_reason == "low_relevance" and llm.stats()["chat_calls"] == calls
+    # off by default: the model answers
+    assert RAGPipeline(rr, Generator(llm)).run("When does the bootstrap token expire?").abstain_reason is None

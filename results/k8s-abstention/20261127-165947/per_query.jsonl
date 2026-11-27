@@ -1,0 +1,260 @@
+{"id": "syn-0000", "category": "answerable", "split": "test", "question": "What procedures must be followed to transfer field ownership from a config file to an imperative editor in Kubernetes?", "top_rerank": 0.9869794845581055}
+{"id": "syn-0001", "category": "answerable", "split": "dev", "question": "What is the standard method for deploying a DRA driver in a Kubernetes environment?", "top_rerank": 0.9692660570144653}
+{"id": "syn-0002", "category": "answerable", "split": "dev", "question": "What does a canary deployment achieve in Kubernetes?", "top_rerank": 0.9982725381851196}
+{"id": "syn-0003", "category": "answerable", "split": "test", "question": "What is the implicit setting for `gang.minCount` in a Job's scheduling spec if not specified?", "top_rerank": 0.9536217451095581}
+{"id": "syn-0004", "category": "answerable", "split": "test", "question": "What drawback does using commands have for managing Kubernetes objects versus configuration methods?", "top_rerank": 0.9978087544441223}
+{"id": "syn-0005", "category": "answerable", "split": "dev", "question": "Which networking capabilities does dual-stack IPv4/IPv6 offer in Kubernetes clusters?", "top_rerank": 0.9987648725509644}
+{"id": "syn-0006", "category": "answerable", "split": "dev", "question": "Which dimension types allow specifying exceptions in pod security policies?", "top_rerank": 0.9616780281066895}
+{"id": "syn-0007", "category": "answerable", "split": "dev", "question": "What issues may arise with the kubectl version on node-local if upgrading the control plane through several minor versions without updating worker nodes?", "top_rerank": 0.9919691681861877}
+{"id": "syn-0008", "category": "answerable", "split": "test", "question": "Which kubectl extension is recommended for Azure AKS authentication post Kubernetes 1.26?", "top_rerank": 0.7474316954612732}
+{"id": "syn-0009", "category": "answerable", "split": "dev", "question": "Which command tracks the rollout status of a deployment called 'configmap-env-var'?", "top_rerank": 0.967348575592041}
+{"id": "syn-0010", "category": "answerable", "split": "test", "question": "How do PersistentVolumes behave when Pods in a StatefulSet are removed during scaling down?", "top_rerank": 0.9919379353523254}
+{"id": "syn-0011", "category": "answerable", "split": "test", "question": "Which tag does the StatefulSet controller append to a Pod upon creation?", "top_rerank": 0.9947595000267029}
+{"id": "syn-0012", "category": "answerable", "split": "dev", "question": "What bypasses RBAC's restriction on users granting excessive permissions when creating clusterroles?", "top_rerank": 0.9403530955314636}
+{"id": "syn-0013", "category": "answerable", "split": "dev", "question": "What shell types does the Linux and macOS tutorial support?", "top_rerank": 0.9852146506309509}
+{"id": "syn-0014", "category": "answerable", "split": "dev", "question": "What is the correct format for an IPv6 address when configuring a control plane host with kubeadm join?", "top_rerank": 0.9839708209037781}
+{"id": "syn-0015", "category": "answerable", "split": "test", "question": "Which command lists nodes without DaemonSet pods assigned?", "top_rerank": 0.8725647330284119}
+{"id": "syn-0016", "category": "answerable", "split": "test", "question": "Which command updates a Kubernetes deployment with a new configuration file?", "top_rerank": 0.9885804057121277}
+{"id": "syn-0017", "category": "answerable", "split": "dev", "question": "What criteria mark a watch request as finished in API Priority and Fairness?", "top_rerank": 0.854520857334137}
+{"id": "syn-0018", "category": "answerable", "split": "test", "question": "Which Kubernetes resource is advisable for single-pod applications?", "top_rerank": 0.9237300753593445}
+{"id": "syn-0019", "category": "answerable", "split": "test", "question": "Which setting in the Service configuration keeps the client's original IP address for LoadBalancer services?", "top_rerank": 0.9830850958824158}
+{"id": "syn-0020", "category": "answerable", "split": "test", "question": "What safeguard can be implemented to keep logs secure and unaltered in a Kubernetes setup with high security requirements?", "top_rerank": 0.8832359910011292}
+{"id": "syn-0021", "category": "answerable", "split": "dev", "question": "What occurs when attempting to revert an immutable Secret or ConfigMap?", "top_rerank": 0.9458011984825134}
+{"id": "syn-0022", "category": "answerable", "split": "dev", "question": "What method allows removal of a ReplicaSet while keeping its Pods intact?", "top_rerank": 0.9910492897033691}
+{"id": "syn-0023", "category": "answerable", "split": "test", "question": "What is the method to retrieve a specific log file from a node with kubectl?", "top_rerank": 0.9687380790710449}
+{"id": "syn-0024", "category": "answerable", "split": "test", "question": "What does the 'Ready' state mean for a container within a Pod?", "top_rerank": 0.9803186058998108}
+{"id": "syn-0025", "category": "answerable", "split": "test", "question": "Advice on dependable httpGet checks regarding endpoint use?", "top_rerank": 0.8927496671676636}
+{"id": "syn-0026", "category": "answerable", "split": "dev", "question": "How do I verify Events concerning invalid ownerReferences in Kubernetes?", "top_rerank": 0.9907320141792297}
+{"id": "syn-0027", "category": "answerable", "split": "test", "question": "What ensures uniqueness in Kubernetes object names?", "top_rerank": 0.9810945987701416}
+{"id": "syn-0028", "category": "answerable", "split": "dev", "question": "How should one use an HTTP client to access the Kubernetes API server directly?", "top_rerank": 0.9912208914756775}
+{"id": "syn-0029", "category": "answerable", "split": "dev", "question": "What delimiters are used around values when setting environment variables?", "top_rerank": 0.3472050130367279}
+{"id": "syn-0030", "category": "answerable", "split": "test", "question": "Provide a sample IPv6 CIDR notation for dual-stack setup.", "top_rerank": 0.9657061100006104}
+{"id": "syn-0031", "category": "answerable", "split": "test", "question": "What danger does an attacker face if they access the container runtime socket on a Kubernetes node?", "top_rerank": 0.9890975952148438}
+{"id": "syn-0032", "category": "answerable", "split": "dev", "question": "What requirement must the initial Pod in a self-affinity group satisfy to be deployed?", "top_rerank": 0.5495801568031311}
+{"id": "syn-0033", "category": "answerable", "split": "test", "question": "What duties does a workload operator have when employing Dynamic Resource Allocation (DRA) for device allocation to Pods?", "top_rerank": 0.994551956653595}
+{"id": "syn-0034", "category": "answerable", "split": "dev", "question": "Which directive allows the API server to automatically refresh its encryption provider configuration file?", "top_rerank": 0.9712384939193726}
+{"id": "syn-0035", "category": "answerable", "split": "test", "question": "Which Kubernetes command generates a secret from a file?", "top_rerank": 0.9605096578598022}
+{"id": "syn-0036", "category": "answerable", "split": "test", "question": "How do you keep a DRA driver functioning properly?", "top_rerank": 0.5499125719070435}
+{"id": "syn-0037", "category": "answerable", "split": "test", "question": "How do you check if a pod is active on a particular node in Kubernetes?", "top_rerank": 0.9490118622779846}
+{"id": "syn-0038", "category": "answerable", "split": "dev", "question": "What is the least Kubernetes version needed for at-rest encryption of a custom resource?", "top_rerank": 0.9891397356987}
+{"id": "syn-0039", "category": "answerable", "split": "dev", "question": "What occurs when the `specReplicasPath` is missing in a custom resource with scale subresource enabled?", "top_rerank": 0.9795506000518799}
+{"id": "syn-0040", "category": "answerable", "split": "test", "question": "What customization choices does the Topology Manager offer for resource alignment?", "top_rerank": 0.9955315589904785}
+{"id": "syn-0041", "category": "answerable", "split": "dev", "question": "Which instruction sets a particular Pod Security level for a Kubernetes namespace?", "top_rerank": 0.9444848895072937}
+{"id": "syn-0042", "category": "answerable", "split": "dev", "question": "What do Kubernetes CSI plugins primarily accomplish?", "top_rerank": 0.93475341796875}
+{"id": "syn-0043", "category": "answerable", "split": "dev", "question": "Which Kubernetes command makes an nginx Deployment accessible via a Service?", "top_rerank": 0.9787938594818115}
+{"id": "syn-0044", "category": "answerable", "split": "dev", "question": "Where are kubelet logs typically stored on Windows nodes?", "top_rerank": 0.9826908707618713}
+{"id": "syn-0045", "category": "answerable", "split": "dev", "question": "What permissions does Kubernetes assign to an emptyDir volume by default when no mode is set?", "top_rerank": 0.9197867512702942}
+{"id": "syn-0046", "category": "answerable", "split": "dev", "question": "Which metrics should be tracked for DRA status updates to function correctly?", "top_rerank": 0.33350321650505066}
+{"id": "syn-0047", "category": "answerable", "split": "dev", "question": "What advantage does swap memory offer in Kubernetes nodes?", "top_rerank": 0.9962051510810852}
+{"id": "syn-0048", "category": "answerable", "split": "test", "question": "What methods allow a user to determine when a Pod is eligible for scheduling in Kubernetes?", "top_rerank": 0.952397346496582}
+{"id": "syn-0049", "category": "answerable", "split": "test", "question": "Which command exports a certificate from a CertificateSigningRequest?", "top_rerank": 0.9741412401199341}
+{"id": "syn-0050", "category": "answerable", "split": "dev", "question": "How can access to `resourceclaims/driver` be limited for a particular DRA driver?", "top_rerank": 0.9682613611221313}
+{"id": "syn-0051", "category": "answerable", "split": "dev", "question": "Can you give an instance where the library denies a combination due to disruption mode and scheduling rules?", "top_rerank": 0.9504110217094421}
+{"id": "syn-0052", "category": "answerable", "split": "test", "question": "What convention does the StatefulSet controller use to name Pods?", "top_rerank": 0.9711290597915649}
+{"id": "syn-0053", "category": "answerable", "split": "dev", "question": "Which utility creates AppArmor profiles for Docker?", "top_rerank": 0.8899121284484863}
+{"id": "syn-0054", "category": "answerable", "split": "dev", "question": "What naming rules apply to CRD objects and their definitions?", "top_rerank": 0.6699607968330383}
+{"id": "syn-0055", "category": "answerable", "split": "test", "question": "Which metric kind should HorizontalPodAutoscaler use if API security is a worry?", "top_rerank": 0.9547319412231445}
+{"id": "syn-0056", "category": "answerable", "split": "test", "question": "What occurs to pods refusing a taint with 'NoExecute' effect?", "top_rerank": 0.9601374864578247}
+{"id": "syn-0057", "category": "answerable", "split": "dev", "question": "Which command installs the GMSA CRD in a Kubernetes cluster?", "top_rerank": 0.9854404330253601}
+{"id": "syn-0058", "category": "answerable", "split": "dev", "question": "What method allows seeing the contents of binaryData fields in a ConfigMap?", "top_rerank": 0.9702399373054504}
+{"id": "syn-0059", "category": "answerable", "split": "dev", "question": "How do init containers differ from sidecar containers in Kubernetes?", "top_rerank": 0.9989308714866638}
+{"id": "syn-0060", "category": "answerable", "split": "test", "question": "Which stable version of VerticalPodAutoscaler is available?", "top_rerank": 0.9957352876663208}
+{"id": "syn-0061", "category": "answerable", "split": "test", "question": "How do you check the running username in a Windows container?", "top_rerank": 0.9923341274261475}
+{"id": "syn-0062", "category": "answerable", "split": "test", "question": "What is the method to set feature gates for components in a kubeadm cluster that accept command-line arguments?", "top_rerank": 0.9910838603973389}
+{"id": "syn-0063", "category": "answerable", "split": "dev", "question": "What occurs when a ConfigMap key violates pod environment variable naming rules?", "top_rerank": 0.8895288705825806}
+{"id": "syn-0064", "category": "answerable", "split": "test", "question": "Which version should a KMS plugin compatible with the system return when the Version procedure is called?", "top_rerank": 0.9963215589523315}
+{"id": "syn-0065", "category": "answerable", "split": "dev", "question": "What is the standard lifespan of a service account token?", "top_rerank": 0.9099069833755493}
+{"id": "syn-0066", "category": "answerable", "split": "test", "question": "What role do labels play for system objects?", "top_rerank": 0.9429286122322083}
+{"id": "syn-0067", "category": "answerable", "split": "dev", "question": "What mechanism in Kubernetes allows pods to communicate directly without port mappings to the host?", "top_rerank": 0.9896317720413208}
+{"id": "syn-0068", "category": "answerable", "split": "dev", "question": "Which file sets kubectl defaults and shortcuts?", "top_rerank": 0.9685600996017456}
+{"id": "syn-0069", "category": "answerable", "split": "test", "question": "What is the highest limit for entries in the `disableResizePreemption` list?", "top_rerank": 0.9451974034309387}
+{"id": "syn-0070", "category": "answerable", "split": "dev", "question": "What prerequisites are needed before updating a node for a minor kubelet version upgrade?", "top_rerank": 0.9092645049095154}
+{"id": "syn-0071", "category": "answerable", "split": "dev", "question": "What are methods to view swap usage in Kubernetes nodes?", "top_rerank": 0.9717254042625427}
+{"id": "syn-0072", "category": "answerable", "split": "test", "question": "Which command on a node with kubelet should I use to view container status?", "top_rerank": 0.9816655516624451}
+{"id": "syn-0073", "category": "answerable", "split": "test", "question": "How can I ensure Kubernetes API servers connect to all etcd members after adding one?", "top_rerank": 0.9870296716690063}
+{"id": "syn-0074", "category": "answerable", "split": "test", "question": "What facts apply to adding custom resources to the Kubernetes API?", "top_rerank": 0.9874235987663269}
+{"id": "syn-0075", "category": "answerable", "split": "dev", "question": "What is the character limit for a secret name in the Kubernetes Dashboard?", "top_rerank": 0.9965029954910278}
+{"id": "syn-0076", "category": "answerable", "split": "test", "question": "What actions does the endpoints controller take to generate EndpointSlices for headless Services using selectors?", "top_rerank": 0.9933846592903137}
+{"id": "syn-0077", "category": "answerable", "split": "test", "question": "What essential condition must be met to run a Windows HostProcess container in Kubernetes?", "top_rerank": 0.9324532747268677}
+{"id": "syn-0078", "category": "answerable", "split": "test", "question": "What DNS requirements must a ReplicationController name meet?", "top_rerank": 0.9657707214355469}
+{"id": "syn-0079", "category": "answerable", "split": "test", "question": "Under what circumstance does the Deployment controller mark the Deployment's status as 'progressing'?", "top_rerank": 0.9930693507194519}
+{"id": "syn-0080", "category": "answerable", "split": "test", "question": "How do users ask for a particular VolumeAttributesClass?", "top_rerank": 0.9795114994049072}
+{"id": "syn-0081", "category": "answerable", "split": "test", "question": "How do the API aggregation layer and Custom Resource Definitions in Kubernetes differ?", "top_rerank": 0.9993461966514587}
+{"id": "syn-0082", "category": "answerable", "split": "dev", "question": "Which gRPC service within kubelet enables device usage monitoring?", "top_rerank": 0.9975274205207825}
+{"id": "syn-0083", "category": "answerable", "split": "test", "question": "What problem may occur with Kubernetes EndpointSlices?", "top_rerank": 0.9356999397277832}
+{"id": "syn-0084", "category": "answerable", "split": "test", "question": "What occurs when a container sets a memory limit without a memory request?", "top_rerank": 0.9675945043563843}
+{"id": "syn-0085", "category": "answerable", "split": "test", "question": "What method ensures safe inspection and decryption of a Kubernetes Secret's password without logging the command?", "top_rerank": 0.6363531351089478}
+{"id": "syn-0086", "category": "answerable", "split": "test", "question": "What other way can a kubelet use to obtain credentials for a private registry?", "top_rerank": 0.9948403239250183}
+{"id": "syn-0087", "category": "answerable", "split": "test", "question": "How do existing Pods get affected when a new configuration is applied with a JSON merge patch?", "top_rerank": 0.6545636057853699}
+{"id": "syn-0088", "category": "answerable", "split": "dev", "question": "What role do SSH tunnels play in Kubernetes?", "top_rerank": 0.9915544390678406}
+{"id": "syn-0089", "category": "answerable", "split": "test", "question": "Which disruption types does the API handle?", "top_rerank": 0.9036349058151245}
+{"id": "syn-0090", "category": "answerable", "split": "test", "question": "Which command shows the contents of the `config-demo` file without editing it?", "top_rerank": 0.9330658316612244}
+{"id": "syn-0091", "category": "answerable", "split": "test", "question": "What Kubernetes feature adds functionality to pods when the Service type is LoadBalancer?", "top_rerank": 0.9937100410461426}
+{"id": "syn-0092", "category": "answerable", "split": "dev", "question": "Provide a sample Kubernetes setup for an Nginx container.", "top_rerank": 0.867260754108429}
+{"id": "syn-0093", "category": "answerable", "split": "dev", "question": "What major benefit does combining a custom API with Kubernetes cluster APIs offer?", "top_rerank": 0.9520419239997864}
+{"id": "syn-0094", "category": "answerable", "split": "dev", "question": "What capabilities do Kubernetes lifecycle hooks provide for containers?", "top_rerank": 0.9978843331336975}
+{"id": "syn-0095", "category": "answerable", "split": "dev", "question": "How do you untaint a node in Kubernetes?", "top_rerank": 0.9398029446601868}
+{"id": "syn-0096", "category": "answerable", "split": "test", "question": "What effect does enabling the KubeletEnsureSecretPulledImages feature have on images in a node initially?", "top_rerank": 0.9959927201271057}
+{"id": "syn-0097", "category": "answerable", "split": "dev", "question": "What occurs if a rule breach is spotted in Pod Security Admission's 'enforce' setting?", "top_rerank": 0.7339288592338562}
+{"id": "syn-0098", "category": "answerable", "split": "test", "question": "What kubectl command displays particular fields of an object?", "top_rerank": 0.9890553951263428}
+{"id": "syn-0099", "category": "answerable", "split": "dev", "question": "What occurs if a Kubernetes Service exceeds 1000 endpoints?", "top_rerank": 0.9954439401626587}
+{"id": "syn-0100", "category": "answerable", "split": "dev", "question": "In Kubernetes, what happens by default to ClusterIPs when the upper range limit is reached?", "top_rerank": 0.956063449382782}
+{"id": "syn-0101", "category": "answerable", "split": "dev", "question": "Which command checks if a user can list pods in a given namespace?", "top_rerank": 0.9571978449821472}
+{"id": "syn-0102", "category": "answerable", "split": "test", "question": "What tool removes completed tasks according to a defined cleanup rule?", "top_rerank": 0.24762336909770966}
+{"id": "syn-0103", "category": "answerable", "split": "test", "question": "Which Kubernetes command cordon and drain a node to mimic maintenance?", "top_rerank": 0.934634268283844}
+{"id": "syn-0104", "category": "answerable", "split": "dev", "question": "Which method should be used to allocate pods with unsafe sysctls to particular nodes?", "top_rerank": 0.9900636076927185}
+{"id": "syn-0105", "category": "answerable", "split": "test", "question": "What directory does the gRPC service for a device plugin begin in?", "top_rerank": 0.9911182522773743}
+{"id": "syn-0106", "category": "answerable", "split": "dev", "question": "What adjustments are necessary for device plugins when updating a Kubernetes node to a version with an updated device plugin API?", "top_rerank": 0.986151397228241}
+{"id": "syn-0107", "category": "answerable", "split": "test", "question": "What issues arise when pods use up all the capacity on a Kubernetes node?", "top_rerank": 0.9929881691932678}
+{"id": "syn-0108", "category": "answerable", "split": "dev", "question": "What events does Kubernetes audit logging track in a cluster?", "top_rerank": 0.9913222789764404}
+{"id": "syn-0109", "category": "answerable", "split": "dev", "question": "If unspecified, what restart policy does a Pod Template in a DaemonSet default to?", "top_rerank": 0.9974787831306458}
+{"id": "syn-0110", "category": "answerable", "split": "dev", "question": "What is the function of the `test` operation in a JSON patch for a Kubernetes deployment?", "top_rerank": 0.9440738558769226}
+{"id": "syn-0111", "category": "answerable", "split": "test", "question": "What circumstance prevents a Pod from restarting if the init container's completion record is deleted by garbage collection?", "top_rerank": 0.984752357006073}
+{"id": "syn-0112", "category": "answerable", "split": "dev", "question": "How does Windows separate processes in a container?", "top_rerank": 0.9227612018585205}
+{"id": "syn-0113", "category": "answerable", "split": "test", "question": "Which command checks the DRA driver pods installation?", "top_rerank": 0.9900636076927185}
+{"id": "syn-0114", "category": "answerable", "split": "test", "question": "What date did the default activation occur for the `ResourceClaims` feature using the `DynamicResourceAllocation` API to offer details about resources assigned to running pods?", "top_rerank": 0.957833468914032}
+{"id": "syn-0115", "category": "answerable", "split": "test", "question": "Which command allows editing cluster-wide component configurations in kubeadm?", "top_rerank": 0.9992563128471375}
+{"id": "syn-0116", "category": "answerable", "split": "dev", "question": "What methods are advised for detecting and addressing risks during the creation of cloud-native apps?", "top_rerank": 0.3770817816257477}
+{"id": "syn-0117", "category": "answerable", "split": "dev", "question": "What occurs when GRPCContainerProbeTLS feature gate is turned off during Pod creation or update?", "top_rerank": 0.9554855227470398}
+{"id": "syn-0118", "category": "answerable", "split": "dev", "question": "What describes standalone logging outside nodes, pods, or containers in a cluster?", "top_rerank": 0.8678218126296997}
+{"id": "syn-0119", "category": "answerable", "split": "test", "question": "Which resource kinds can be defined for a Pod in Kubernetes?", "top_rerank": 0.9892232418060303}
+{"id": "syn-0120", "category": "answerable", "split": "test", "question": "What occurs to a Pod when a Permit plugin responds with 'wait' and a timeout?", "top_rerank": 0.9927391409873962}
+{"id": "syn-0121", "category": "answerable", "split": "dev", "question": "What credentials are needed for the kubelet to access a private repository to pull container images?", "top_rerank": 0.9852713346481323}
+{"id": "syn-0122", "category": "answerable", "split": "test", "question": "Which command deletes a Kubernetes resource when the YAML file uses `generateName` rather than `name`?", "top_rerank": 0.8551267385482788}
+{"id": "syn-0123", "category": "answerable", "split": "dev", "question": "In what scenario might scheduling fail irreversibly for a Pod that employs several volumes?", "top_rerank": 0.9768908023834229}
+{"id": "syn-0124", "category": "answerable", "split": "test", "question": "What is the scope of IP addresses for Services within the 10.96.0.0/16 range?", "top_rerank": 0.9834068417549133}
+{"id": "syn-0125", "category": "answerable", "split": "test", "question": "How does Kubelet maintain consistent file reads upon opening files?", "top_rerank": 0.5663783550262451}
+{"id": "syn-0126", "category": "answerable", "split": "test", "question": "How do you modify a Secret in Kubernetes?", "top_rerank": 0.9929881691932678}
+{"id": "syn-0127", "category": "answerable", "split": "test", "question": "Which tags are required for Pods to be chosen by the `hello` Service?", "top_rerank": 0.4991602599620819}
+{"id": "syn-0128", "category": "answerable", "split": "dev", "question": "Which command checks if the scheduler pod is active in a Kubernetes cluster?", "top_rerank": 0.9488224983215332}
+{"id": "syn-0129", "category": "answerable", "split": "test", "question": "What occurs if the `replace` command is applied to a `LoadBalancer` service?", "top_rerank": 0.8946054577827454}
+{"id": "syn-0130", "category": "answerable", "split": "test", "question": "What DNS service in Kubernetes is maintained for legacy support?", "top_rerank": 0.9190633296966553}
+{"id": "syn-0131", "category": "answerable", "split": "dev", "question": "How do you verify the status of a ResourceClaim called 'some-gpu' in the 'dra-tutorial' namespace?", "top_rerank": 0.9923341274261475}
+{"id": "syn-0132", "category": "answerable", "split": "dev", "question": "What is the number of replicas for the 'cattle' deployment in the 'production' namespace?", "top_rerank": 0.9643214344978333}
+{"id": "syn-0133", "category": "answerable", "split": "test", "question": "Besides socks5, what tunneling method works with kubectl to avoid DNS leaks?", "top_rerank": 0.7687332034111023}
+{"id": "syn-0134", "category": "answerable", "split": "dev", "question": "What types of heart signals do Kubernetes nodes emit?", "top_rerank": 0.6483550071716309}
+{"id": "syn-0135", "category": "answerable", "split": "dev", "question": "Which command checks for a Secret after setting up WordPress and MySQL?", "top_rerank": 0.7435405850410461}
+{"id": "syn-0136", "category": "answerable", "split": "test", "question": "Which three controls does a cluster-admin have to restrict storage usage in a namespace?", "top_rerank": 0.9844563603401184}
+{"id": "syn-0137", "category": "answerable", "split": "dev", "question": "What sets the default kubectl version for interacting with CustomResourceDefinition objects?", "top_rerank": 0.9910145401954651}
+{"id": "syn-0138", "category": "answerable", "split": "dev", "question": "What occurs to a Pod when a container surpasses its memory request and the node lacks memory?", "top_rerank": 0.9975080490112305}
+{"id": "syn-0139", "category": "answerable", "split": "test", "question": "If kubectl yields an authorization error, what should be examined?", "top_rerank": 0.9788343906402588}
+{"id": "syn-0140", "category": "answerable", "split": "test", "question": "What other Service kind can be utilized when external load balancers are not available?", "top_rerank": 0.8830344080924988}
+{"id": "syn-0141", "category": "answerable", "split": "test", "question": "What occurs when setting a CronJob schedule with timezone using CRON_TZ or TZ variables?", "top_rerank": 0.9937345385551453}
+{"id": "syn-0142", "category": "answerable", "split": "dev", "question": "What occurs when an in-place update fails in InPlace mode?", "top_rerank": 0.7804952263832092}
+{"id": "syn-0143", "category": "answerable", "split": "test", "question": "What does `PodResizeInProgress` signify regarding a pod's resizing process?", "top_rerank": 0.9664104580879211}
+{"id": "syn-0144", "category": "answerable", "split": "dev", "question": "What occurs if several Docker Compose files are given to the `kompose convert` command?", "top_rerank": 0.5940803289413452}
+{"id": "syn-0145", "category": "answerable", "split": "test", "question": "Which permission is needed for an extension apiserver to access a configmap in the kube-system namespace?", "top_rerank": 0.9909447431564331}
+{"id": "syn-0146", "category": "answerable", "split": "dev", "question": "What typical method is used to separate workloads in a Kubernetes setup with multiple tenants?", "top_rerank": 0.9696707129478455}
+{"id": "syn-0147", "category": "answerable", "split": "dev", "question": "What signifies 'Pending' for a Pod in Kubernetes?", "top_rerank": 0.9863104820251465}
+{"id": "syn-0148", "category": "answerable", "split": "test", "question": "How do you attach a label to a Kubernetes node using a command?", "top_rerank": 0.9482505321502686}
+{"id": "syn-0149", "category": "answerable", "split": "test", "question": "What disadvantage do static pods have over DaemonSets?", "top_rerank": 0.9893474578857422}
+{"id": "syn-0150", "category": "answerable", "split": "dev", "question": "What allows writing several CEL expressions needed for an admission webhook to trigger a request?", "top_rerank": 0.9936610460281372}
+{"id": "syn-0151", "category": "answerable", "split": "test", "question": "What settings are needed to activate the `mode` field for `emptyDir` volume permissions?", "top_rerank": 0.9667888283729553}
+{"id": "syn-0152", "category": "answerable", "split": "dev", "question": "What becomes of files within a container when it fails or stops?", "top_rerank": 0.7794896960258484}
+{"id": "syn-0153", "category": "answerable", "split": "dev", "question": "What options do VI Admins have when dynamically provisioning volumes?", "top_rerank": 0.9865199327468872}
+{"id": "syn-0154", "category": "answerable", "split": "test", "question": "How do you fetch an image from a particular container in a Kubernetes Pod?", "top_rerank": 0.967100977897644}
+{"id": "syn-0155", "category": "answerable", "split": "test", "question": "What occurs when a CronJob misses its execution window because of a set deadline?", "top_rerank": 0.9795897603034973}
+{"id": "syn-0156", "category": "answerable", "split": "test", "question": "Which stage of the Kubernetes scheduler evaluates device status prior to Pod assignment?", "top_rerank": 0.9778411984443665}
+{"id": "syn-0157", "category": "answerable", "split": "test", "question": "How should the Kubernetes Dashboard be installed properly?", "top_rerank": 0.796609103679657}
+{"id": "syn-0158", "category": "answerable", "split": "test", "question": "What criteria determine the storage capacity for a clone PVC request?", "top_rerank": 0.6873152852058411}
+{"id": "syn-0159", "category": "answerable", "split": "dev", "question": "What occurs when the Topology Manager rejects a pod because of the single-numa-node policy?", "top_rerank": 0.9927391409873962}
+{"id": "syn-0160", "category": "answerable", "split": "dev", "question": "Why isolate critical apps from less critical ones by using different nodes?", "top_rerank": 0.8456876873970032}
+{"id": "syn-0161", "category": "answerable", "split": "test", "question": "What do you need for sophisticated Pod debugging?", "top_rerank": 0.9058233499526978}
+{"id": "syn-0162", "category": "answerable", "split": "dev", "question": "How does Kubernetes maintain stability during heavy traffic for container deployments?", "top_rerank": 0.954308032989502}
+{"id": "syn-0163", "category": "answerable", "split": "test", "question": "Which SSH command establishes a tunnel to function as a SOCKS5 proxy for the Kubernetes API server?", "top_rerank": 0.9895513653755188}
+{"id": "syn-0164", "category": "answerable", "split": "test", "question": "What is the highest limit for IP addresses in a Pod's DNS configuration under the `nameservers` field?", "top_rerank": 0.9064877033233643}
+{"id": "syn-0165", "category": "answerable", "split": "dev", "question": "What instruction does the second container use to generate an index.html file?", "top_rerank": 0.8469578623771667}
+{"id": "syn-0166", "category": "answerable", "split": "dev", "question": "What must be met to set `procMount` to `Unmasked` in a Kubernetes pod?", "top_rerank": 0.9780517220497131}
+{"id": "syn-0167", "category": "answerable", "split": "dev", "question": "What requirements must be met for an Ingress to function properly in Kubernetes?", "top_rerank": 0.867260754108429}
+{"id": "syn-0168", "category": "answerable", "split": "dev", "question": "What alternative solutions exist for dockershim deprecation?", "top_rerank": 0.9563905000686646}
+{"id": "syn-0169", "category": "answerable", "split": "dev", "question": "What occurs when a Pod points to a non-existent ConfigMap?", "top_rerank": 0.9835337996482849}
+{"id": "syn-0170", "category": "answerable", "split": "dev", "question": "What methods exist for dividing traffic between stable and canary versions of services with HTTPRoute in Kubernetes?", "top_rerank": 0.9951889514923096}
+{"id": "syn-0171", "category": "answerable", "split": "dev", "question": "Name a tool for adjusting Kubernetes workloads in response to events.", "top_rerank": 0.9523086547851562}
+{"id": "syn-0172", "category": "answerable", "split": "dev", "question": "Which command displays the contents of the `zoo.cfg` file within the `zk-0` Pod?", "top_rerank": 0.9983579516410828}
+{"id": "syn-0173", "category": "answerable", "split": "test", "question": "What occurs if a readiness probe fails?", "top_rerank": 0.9890130758285522}
+{"id": "syn-0174", "category": "answerable", "split": "dev", "question": "Provide an instance of a practical task that could be enhanced by indexed job completion in a parallel processing environment.", "top_rerank": 0.9027811288833618}
+{"id": "syn-0175", "category": "answerable", "split": "test", "question": "What command shows pods with a certain service label?", "top_rerank": 0.9082930684089661}
+{"id": "syn-0176", "category": "answerable", "split": "dev", "question": "What actions does the service controller take upon declaring a Service resource that needs infrastructure components?", "top_rerank": 0.9873262047767639}
+{"id": "syn-0177", "category": "answerable", "split": "test", "question": "What does the workloadbuilder library in Kubernetes aim to achieve?", "top_rerank": 0.9755303859710693}
+{"id": "syn-0178", "category": "answerable", "split": "test", "question": "What names do Kubernetes use for machines that host containers?", "top_rerank": 0.9202179908752441}
+{"id": "syn-0179", "category": "answerable", "split": "dev", "question": "Which Kubernetes command describes an Ingress?", "top_rerank": 0.9601374864578247}
+{"id": "syn-0180", "category": "answerable", "split": "dev", "question": "What occurs when active Pods fall short of the gang scheduling minimum?", "top_rerank": 0.9633687138557434}
+{"id": "syn-0181", "category": "answerable", "split": "dev", "question": "What does the Baseline security standard say about access rights for privileged users on hosts?", "top_rerank": 0.9027811288833618}
+{"id": "syn-0182", "category": "answerable", "split": "test", "question": "What is the highest total memory usage permitted for two containers within a pod when limits are defined at the pod level?", "top_rerank": 0.9891815781593323}
+{"id": "syn-0183", "category": "answerable", "split": "dev", "question": "What must a Gateway include to identify the controller that executes it?", "top_rerank": 0.7954992651939392}
+{"id": "syn-0184", "category": "answerable", "split": "dev", "question": "What occurs when the .spec.scheduling field is omitted in a Job?", "top_rerank": 0.9960545301437378}
+{"id": "syn-0185", "category": "answerable", "split": "test", "question": "What causes 'Access is denied' errors when launching HostProcess containers?", "top_rerank": 0.9622496962547302}
+{"id": "syn-0186", "category": "answerable", "split": "test", "question": "What does a Kubernetes Deployment mainly do?", "top_rerank": 0.9848109483718872}
+{"id": "syn-0187", "category": "answerable", "split": "dev", "question": "What is the release date for Kubernetes 1.29 that included the `SidecarContainers` feature gate?", "top_rerank": 0.9921233057975769}
+{"id": "syn-0188", "category": "answerable", "split": "dev", "question": "Which instruction launches a minikube cluster?", "top_rerank": 0.9788748621940613}
+{"id": "syn-0189", "category": "answerable", "split": "dev", "question": "What does the scheduling group field in Kubernetes do?", "top_rerank": 0.9924813508987427}
+{"id": "syn-0190", "category": "answerable", "split": "test", "question": "What do resource quotas achieve in a multi-user cluster setting?", "top_rerank": 0.9792352318763733}
+{"id": "syn-0191", "category": "answerable", "split": "test", "question": "How can I configure pods with in-cluster settings to utilize the latest certificate authority information?", "top_rerank": 0.9878058433532715}
+{"id": "syn-0192", "category": "answerable", "split": "dev", "question": "What occurs if an autoscaler adjusts a RollingUpdate Deployment while it is undergoing a rollout?", "top_rerank": 0.9897909760475159}
+{"id": "syn-0193", "category": "answerable", "split": "dev", "question": "Which filesystem stats are not available from the Kubelet `/metrics/cadvisor` API?", "top_rerank": 0.6607198715209961}
+{"id": "syn-0194", "category": "answerable", "split": "test", "question": "Which kubectl tool handles Secrets and ConfigMaps?", "top_rerank": 0.9956176280975342}
+{"id": "syn-0195", "category": "answerable", "split": "test", "question": "Which tag does the Kubernetes control plane assign to every namespace?", "top_rerank": 0.987375020980835}
+{"id": "syn-0196", "category": "answerable", "split": "test", "question": "What do you need to use the `kind` tool for local Kubernetes operation?", "top_rerank": 0.9911182522773743}
+{"id": "syn-0197", "category": "answerable", "split": "dev", "question": "What step should a user follow after pods are relocated to a different node due to node shutdown?", "top_rerank": 0.9912208914756775}
+{"id": "syn-0198", "category": "answerable", "split": "test", "question": "In what part of an existing kubeadm cluster should one add the command to enable a feature gate?", "top_rerank": 0.9936364889144897}
+{"id": "syn-0199", "category": "answerable", "split": "dev", "question": "How does Kubernetes control plane make pod index available to container as an environment variable?", "top_rerank": 0.9950177073478699}
+{"id": "n00", "category": "near-miss", "split": "dev", "question": "What does Helm's --atomic flag do during an upgrade?", "top_rerank": 0.010408313944935799}
+{"id": "n01", "category": "near-miss", "split": "dev", "question": "How do I roll back a Helm release to a previous revision?", "top_rerank": 0.6949241161346436}
+{"id": "n02", "category": "near-miss", "split": "test", "question": "How do I create an EKS cluster with eksctl?", "top_rerank": 0.024237634614109993}
+{"id": "n03", "category": "near-miss", "split": "dev", "question": "Can EKS run Pods on AWS Fargate without managing any nodes?", "top_rerank": 0.22901751101016998}
+{"id": "n04", "category": "near-miss", "split": "test", "question": "Which port does the Docker daemon listen on for unencrypted TCP connections?", "top_rerank": 0.11456649005413055}
+{"id": "n05", "category": "near-miss", "split": "dev", "question": "How do I manage Kubernetes resources with Terraform?", "top_rerank": 0.3501991033554077}
+{"id": "n06", "category": "near-miss", "split": "test", "question": "How does Argo CD detect drift between Git and the live cluster?", "top_rerank": 0.006314364727586508}
+{"id": "n07", "category": "near-miss", "split": "dev", "question": "How do I import an existing cluster into Rancher?", "top_rerank": 0.00982179306447506}
+{"id": "n08", "category": "near-miss", "split": "test", "question": "How do I turn on automatic mTLS between services with Linkerd?", "top_rerank": 0.000810387369710952}
+{"id": "n09", "category": "near-miss", "split": "test", "question": "What does the nginx.ingress.kubernetes.io/rewrite-target annotation do?", "top_rerank": 0.42441198229789734}
+{"id": "n10", "category": "near-miss", "split": "dev", "question": "How do I back up a namespace with Velero?", "top_rerank": 0.0011740821646526456}
+{"id": "n11", "category": "near-miss", "split": "dev", "question": "What is a Crossplane Composition?", "top_rerank": 0.0002396868512732908}
+{"id": "n12", "category": "near-miss", "split": "dev", "question": "How do I install kubectl plugins with krew?", "top_rerank": 0.9985392093658447}
+{"id": "n13", "category": "near-miss", "split": "test", "question": "How does Skaffold rebuild images when files change?", "top_rerank": 0.0014214044203981757}
+{"id": "n14", "category": "near-miss", "split": "dev", "question": "What does minikube tunnel do?", "top_rerank": 0.8891444206237793}
+{"id": "n15", "category": "near-miss", "split": "dev", "question": "How do I fetch GKE cluster credentials with gcloud?", "top_rerank": 0.09807931631803513}
+{"id": "n16", "category": "near-miss", "split": "test", "question": "How do I encrypt Helm values files with SOPS?", "top_rerank": 0.006984650157392025}
+{"id": "n17", "category": "near-miss", "split": "test", "question": "How do I make FluxCD reconcile a Git repository?", "top_rerank": 0.003172682598233223}
+{"id": "n18", "category": "near-miss", "split": "test", "question": "How do I scale an AKS node pool with the az CLI?", "top_rerank": 0.004773722495883703}
+{"id": "n19", "category": "near-miss", "split": "test", "question": "How do I create Kafka topics with the Strimzi topic operator?", "top_rerank": 0.000124362253700383}
+{"id": "n20", "category": "near-miss", "split": "dev", "question": "How do I deploy to a cluster from a GitHub Actions workflow?", "top_rerank": 0.18491464853286743}
+{"id": "n21", "category": "near-miss", "split": "test", "question": "How many replicas does the Bitnami Redis Sentinel chart create by default?", "top_rerank": 0.10894504189491272}
+{"id": "n22", "category": "near-miss", "split": "test", "question": "How do I push an image to a Harbor registry project?", "top_rerank": 0.05717659741640091}
+{"id": "n23", "category": "near-miss", "split": "dev", "question": "How do I run a Jenkins agent as a Kubernetes Pod?", "top_rerank": 0.1448732316493988}
+{"id": "n24", "category": "near-miss", "split": "test", "question": "How do I deploy a function with OpenFaaS?", "top_rerank": 0.007665874902158976}
+{"id": "n25", "category": "near-miss", "split": "test", "question": "How does Knative scale a service to zero?", "top_rerank": 0.12885363399982452}
+{"id": "n26", "category": "near-miss", "split": "test", "question": "Which Helm command shows the values of a deployed release?", "top_rerank": 0.32338011264801025}
+{"id": "n27", "category": "near-miss", "split": "dev", "question": "How do I add a Helm chart repository?", "top_rerank": 0.8292155861854553}
+{"id": "n28", "category": "near-miss", "split": "dev", "question": "How do I configure a Terraform backend for EKS state?", "top_rerank": 0.0026730059180408716}
+{"id": "n29", "category": "near-miss", "split": "dev", "question": "How do I create an Argo CD Application that tracks a Helm chart?", "top_rerank": 0.013171950355172157}
+{"id": "o00", "category": "off-topic", "split": "test", "question": "How is the weather today?", "top_rerank": 0.0013045065570622683}
+{"id": "o01", "category": "off-topic", "split": "test", "question": "What is a good recipe for banana bread?", "top_rerank": 0.0007321811863221228}
+{"id": "o02", "category": "off-topic", "split": "test", "question": "Who won the 2018 FIFA World Cup?", "top_rerank": 0.004198795650154352}
+{"id": "o03", "category": "off-topic", "split": "dev", "question": "How do I reverse a list in Python?", "top_rerank": 0.014672035351395607}
+{"id": "o04", "category": "off-topic", "split": "test", "question": "What is the capital of Australia?", "top_rerank": 0.0008626077906228602}
+{"id": "o05", "category": "off-topic", "split": "dev", "question": "How many calories are in an avocado?", "top_rerank": 0.005159622989594936}
+{"id": "o06", "category": "off-topic", "split": "dev", "question": "What year did the Berlin Wall fall?", "top_rerank": 0.002026899950578809}
+{"id": "o07", "category": "off-topic", "split": "test", "question": "How do I center a div in CSS?", "top_rerank": 0.0013354008551687002}
+{"id": "o08", "category": "off-topic", "split": "dev", "question": "What is the derivative of sin(x)?", "top_rerank": 0.004867417272180319}
+{"id": "o09", "category": "off-topic", "split": "test", "question": "How long should I boil an egg for a soft yolk?", "top_rerank": 0.002182716503739357}
+{"id": "o10", "category": "off-topic", "split": "test", "question": "Who wrote Pride and Prejudice?", "top_rerank": 0.0019192374311387539}
+{"id": "o11", "category": "off-topic", "split": "dev", "question": "What is the speed of light in a vacuum?", "top_rerank": 0.015483989380300045}
+{"id": "o12", "category": "off-topic", "split": "dev", "question": "How do I train for a marathon?", "top_rerank": 0.0002802109520416707}
+{"id": "o13", "category": "off-topic", "split": "test", "question": "What does a JavaScript closure capture?", "top_rerank": 0.001597845577634871}
+{"id": "o14", "category": "off-topic", "split": "dev", "question": "How do I compute compound interest?", "top_rerank": 0.0016356753185391426}
+{"id": "o15", "category": "off-topic", "split": "dev", "question": "What is the tallest mountain in Africa?", "top_rerank": 0.0006411777576431632}
+{"id": "o16", "category": "off-topic", "split": "dev", "question": "How do I fix a flat bicycle tire?", "top_rerank": 6.205049430718645e-05}
+{"id": "o17", "category": "off-topic", "split": "dev", "question": "What is the difference between a crocodile and an alligator?", "top_rerank": 0.00031258779927156866}
+{"id": "o18", "category": "off-topic", "split": "test", "question": "How do I make a sourdough starter?", "top_rerank": 9.098840382648632e-05}
+{"id": "o19", "category": "off-topic", "split": "test", "question": "Which planet has the most moons?", "top_rerank": 0.007431773468852043}
+{"id": "o20", "category": "off-topic", "split": "dev", "question": "What is the plot of Hamlet?", "top_rerank": 0.0005907104350626469}
+{"id": "o21", "category": "off-topic", "split": "dev", "question": "How do I write a SQL LEFT JOIN?", "top_rerank": 0.0009811719646677375}
+{"id": "o22", "category": "off-topic", "split": "test", "question": "How often should I water a cactus?", "top_rerank": 0.0007824140484444797}
+{"id": "o23", "category": "off-topic", "split": "test", "question": "What causes the northern lights?", "top_rerank": 0.0013939501950517297}
+{"id": "o24", "category": "off-topic", "split": "test", "question": "How do I tie a bowline knot?", "top_rerank": 0.00010720880527514964}
+{"id": "o25", "category": "off-topic", "split": "dev", "question": "What is the boiling point of water at sea level in Fahrenheit?", "top_rerank": 0.005448067560791969}
+{"id": "o26", "category": "off-topic", "split": "test", "question": "How does a bill become a law in the United States?", "top_rerank": 0.0003225071995984763}
+{"id": "o27", "category": "off-topic", "split": "test", "question": "What is the best way to learn guitar chords?", "top_rerank": 4.400118632474914e-05}
+{"id": "o28", "category": "off-topic", "split": "dev", "question": "How do I convert Celsius to Fahrenheit?", "top_rerank": 0.007460643537342548}
+{"id": "o29", "category": "off-topic", "split": "dev", "question": "What is photosynthesis?", "top_rerank": 0.0004655269149225205}
