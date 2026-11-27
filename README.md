@@ -23,6 +23,8 @@ Paired delta vs baseline 'dense'  (* = 95% CI excludes 0)
 hybrid+rerank      ndcg@10 +0.045 [+0.014, +0.075] *    (FiQA, second domain: +0.051 [+0.036, +0.067] *)
 ```
 
+![The web UI: a cited answer with per-sentence verdicts, the evidence it drew on, and each passage's path through dense, BM25 and reranking](docs/img/ui-answer-light.png)
+
 Every number in this README was measured; models, hardware and run directories are in
 [Results](#results) and the full experiment record is [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).
 
@@ -159,6 +161,30 @@ Results land in `results/<experiment>/<timestamp>/` (`results.md`, `summary.json
 `per_query.jsonl`, `answers.jsonl`) and `results/<experiment>/latest.md`. They are
 committed. `scripts/compare_rows.py` runs the paired bootstrap between any two rows or
 runs; `scripts/audit_sample.py` draws a judge-audit sheet from `answers.jsonl`.
+
+### Use the web UI
+
+```bash
+rag serve                            # then open http://127.0.0.1:8100/
+```
+
+One page, served by the API itself (`src/hybridrag/api/static/index.html`; no build step):
+
+- **Answer**: every sentence is underlined by its citation verdict (solid = supported,
+  dashed = partial, wavy = unsupported, dotted = uncited). Hover or tap one to see the
+  checker's reason and light up the sources it cites, with shared terms highlighted.
+- **Evidence**: every passage the model was shown, numbered like the `[n]` markers, with
+  document, character offsets, and why it ranked (dense rank, BM25 rank, rerank score).
+- **How each passage got here**: each passage's rank in Dense, BM25, before rerank and
+  final, as lines; you can see fusion and the reranker at work on every query.
+- **Where the time went**: retrieval, rerank, generation and verification per request.
+- Corpus picker, retrieval method, verify/enforce, `k`, "Sources only" (no model call),
+  light and dark themes. `/` focuses the question box, Esc cancels.
+
+With several indexes, set `DEFAULT_INDEX`; an index whose vectors live in the Qdrant
+server needs `QDRANT_URL` set when you start `rag serve`.
+
+![Dark theme](docs/img/ui-answer-dark.png)
 
 ### Serve the API
 
@@ -390,6 +416,7 @@ src/hybridrag/
   eval/                metrics.py, bootstrap.py, dataset.py, judges.py, harness.py,
                        report.py, beir.py, synth.py, review.py
   api/app.py           FastAPI application
+  api/static/          the web UI (one self-contained HTML page)
 experiments/           experiment configs (YAML)
 data/sample/           fictional sample corpus + hand-written eval set
 scripts/               build_sample_eval.py, mock_openai_server.py, compare_rows.py (paired

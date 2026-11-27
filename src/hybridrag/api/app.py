@@ -1,20 +1,22 @@
 """HTTP API.
 
+    GET  /                  the web UI (static page in api/static/index.html)
     GET  /health            liveness + configuration summary (?deep=true also pings the LLM endpoints)
     GET  /indexes           available indexes and how they were built
     POST /retrieve          retrieval only, with per-stage ranking provenance
     POST /query             retrieve -> generate -> verify: a grounded, cited answer
 
 Run:  rag serve     (or: uvicorn hybridrag.api.app:app --port 8100)
-Docs: http://localhost:8100/docs
+UI:   http://127.0.0.1:8100/        API docs: http://127.0.0.1:8100/docs
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from hybridrag import __version__
@@ -148,6 +150,13 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
     async def _bad_request(_: Request, exc: ValueError) -> JSONResponse:
         return JSONResponse(status_code=400, content={"error": "bad_request", "detail": str(exc)})
 
+    ui_page = Path(__file__).parent / "static" / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    def ui() -> HTMLResponse:
+        # Read per request so edits show up on reload; the page is ~40 KB.
+        return HTMLResponse(ui_page.read_text(encoding="utf-8"))
+
     @app.get("/health")
     def health(deep: bool = False) -> dict[str, Any]:
         st = get_state()
@@ -161,6 +170,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
             "embedding_model": st.llm.embedding_model,
             "vector_store": settings.qdrant_url or f"embedded:{settings.qdrant_path}",
             "indexes": list_indexes(settings),
+            "default_index": settings.default_index or None,
             "default_variant": settings.default_variant,
             "llm_stats": st.llm.stats(),
         }

@@ -77,6 +77,14 @@ def test_api(settings, llm, store, sample_index):
     assert client.post("/query", json={"question": ""}).status_code == 422
 
 
+def test_ui_is_served_and_health_names_default_index(settings, llm, store, sample_index):
+    client = TestClient(create_app(settings, llm, store))
+    page = client.get("/")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert "/indexes" in page.text and "/health" in page.text  # the page talks to the real API
+    assert "default_index" in client.get("/health").json()
+
+
 def test_api_reports_missing_reranker_as_503(settings, llm, store, sample_index, monkeypatch):
     import hybridrag.retrieval.factory as factory
     from hybridrag.retrieval.rerank import RerankerUnavailable
