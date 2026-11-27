@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  offline:
+    # Everything here runs without models, a GPU or network access to an LLM: the offline
+    # backend is a deterministic test double. Quality numbers come from real runs (results/).
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Unit and end-to-end tests
+        run: pytest
+      - name: Offline demo (ingest -> retrieve -> generate -> verify -> eval)
+        env:
+          LLM_BACKEND: offline
+        run: rag demo
