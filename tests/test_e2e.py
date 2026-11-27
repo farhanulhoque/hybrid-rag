@@ -51,7 +51,9 @@ def test_experiment_end_to_end(settings, llm, store, tmp_path):
     md = (out / "results.md").read_text()
     assert "LLM_BACKEND=offline" in md and "Lift over baseline" in md and "Answer quality" in md
     assert len((out / "per_query.jsonl").read_text().splitlines()) == 8 * 36
-    assert len((out / "answers.jsonl").read_text().splitlines()) == 4 * 6
+    answers = [json.loads(l) for l in (out / "answers.jsonl").read_text().splitlines()]
+    assert len(answers) == 4 * 6
+    assert {"relevance", "abstained"} <= set(answers[0]["answer"]["scores"])  # auditable per query
 
 
 def test_api(settings, llm, store, sample_index):

@@ -1,0 +1,35 @@
+# CONTROL for the chunking sweep: same corpus and method, but questions generated from
+# fixed:200:0 chunks instead of structural:300. If structural chunking still wins here,
+# its advantage is not an artifact of generating questions from structural sections.
+# Four chunkers x five retrieval variants on the same span-labeled questions.
+#
+#   python -I scripts/prepare_k8s.py data/raw/k8s-website data/k8s      # see the script for the pinned commit
+#   rag ingest data/k8s --chunker structural:300
+#   rag evalset build --index k8s__structural-300 --out data/k8s_eval.jsonl --n 200 --paraphrase --pool-depth 5
+#   rag evalset review data/k8s_eval.jsonl --n 50
+#   rag eval experiments/k8s_chunking.yaml
+#
+# Known bias: questions were sampled from structural:300 chunks, so evidence never crosses
+# a heading; fixed windows can split it. Span scoring (>= 50% of the evidence in one chunk)
+# limits the effect but does not remove it. See docs/RESULTS_LOG.md.
+name: k8s-chunking-control
+corpus: data/k8s
+eval_set: data/k8s_eval_control_fixed200.jsonl
+reviewed_only: false          # set true once the human review is done to score accepted items only
+chunkers:
+  - "fixed:200:0"
+  - "fixed:200:50"
+  - "sentence:200:1"
+  - "structural:300"
+variants: [dense, hybrid+rerank]
+baseline: "fixed:200:0 / dense"
+ks: [1, 3, 5, 10]
+bootstrap_samples: 2000
+seed: 0
+answers:
+  enabled: false
+  limit: 50
+  top_k: 5
+  variants: [dense, hybrid+rerank]
+  verify: true
+  enforce: true

@@ -1,0 +1,239 @@
+# Results log
+
+One entry per experiment, in the order they were run, in the format of
+[EXPERIMENTS.md](EXPERIMENTS.md#results-log-template). Each entry records what was
+measured and the decision it drove. Every number links to a committed run directory under
+`results/`; pairwise comparisons not printed by the report come from
+`scripts/compare_rows.py` (paired bootstrap, 2,000 resamples, seed 0).
+
+`*` = the 95% confidence interval of the paired difference excludes 0. A difference without
+a star is **not shown**: neither an improvement nor evidence of equality.
+
+**Setup for every entry unless stated otherwise**
+
+| | |
+|---|---|
+| Hardware | Intel Core i7-14700KF, 64 GB RAM, NVIDIA RTX 5070 12 GB (driver 616.56), Windows 11 Pro |
+| Software | Python 3.11.9, torch 2.11.0+cu128, sentence-transformers 6.3.0, Ollama 0.40.17, qdrant-client 1.20.0 |
+| Embedding | `nomic-embed-text` (Ollama), prefixes `search_query: ` / `search_document: ` |
+| Reranker | `BAAI/bge-reranker-v2-m3`, CUDA, fp16, 50 candidates |
+| Generator | `llama3.1:8b` Q4_K_M with `num_ctx 8192` (`ollama/llama3.1-8b-8k.Modelfile`) |
+| Judge | `qwen2.5:14b` Q4_K_M with `num_ctx 8192` (`ollama/qwen2.5-14b-8k.Modelfile`) |
+| Retrieval defaults | RRF k=60, FETCH_K=50, BM25 with stemming |
+| LLM endpoint | Ollama directly (`127.0.0.1:11434`); the LLM Gateway was not in the measurement path |
+
+---
+
+### 2026-11-26  setup: silent configuration defects (Phase 1)
+
+Observations:
+- `.env` parsing stripped the trailing space of unquoted embedding prefixes
+  (`'search_query:'`). No error; would have degraded every dense row.
+- Ollama loads `llama3.1:8b` with `num_ctx=4096` and silently keeps only the *tail* of a
+  longer prompt. Needle test, 5 sources x 600 words: needle in source [1] lost and the
+  model invented an answer; needle in source [5] still found. Reported `prompt_tokens`
+  was 2,050 for a ~4,300-token prompt. A "last source" test does not detect this.
+- On Windows, `localhost` costs ~2,047 ms per new connection (IPv6 tried first) against
+  8 ms for `127.0.0.1`.
+
+Decision:
+- Quoted the prefixes in `.env.example`. Added an 8k-context Modelfile; 5 x 600 and
+  5 x 900 words now pass. Switched profiles to `127.0.0.1` and documented why.
+
+### 2026-11-26  reranker precision (Phase 2, sample corpus, 36 queries)
+
+| reranker precision | rerank p50 | rerank p95 | top-10 agreement with fp32 |
+|---|---|---|---|
+| fp32 | 467 ms | 489 ms | (reference) |
+| fp16 | 129 ms | 136 ms | 100% (top-1, top-5, top-10) |
+
+Observations:
+- `RERANKER_DEVICE` auto-detects `cuda:0`. fp32 does not use tensor cores, so the
+  568M-parameter cross-encoder is compute-bound. Tokenization is 3 ms of it.
+
+Decision:
+- Added `RERANKER_FP16` (default on, CUDA only); reports name the precision. Confirmed on
+  SciFact below before trusting it.
+
+### 2026-11-26  scifact-ladder (Phase 3)
+
+Data: BEIR SciFact test, 300 queries, 5,183 docs, 339 qrels; Hugging Face copy pinned to
+`BeIR/scifact@b3b5335`, `BeIR/scifact-qrels@2938d17` (the UKP host timed out).
+Chunker `fixed:400:0` (128 docs > 400 words become 2 chunks; scored at document level).
+Run: [`results/scifact-ladder/20261126-235554`](../results/scifact-ladder/20261126-235554/results.md)
+
+| variant | nDCG@10 | Recall@10 | MRR@10 | Δ nDCG@10 vs dense | p50 ms |
+|---|---|---|---|---|---|
+| dense | 0.701 [0.659, 0.742] | 0.843 [0.802, 0.882] | 0.664 [0.617, 0.710] | n/a | 12.4 |
+| bm25 | 0.685 [0.640, 0.729] | 0.815 [0.769, 0.858] | 0.649 [0.600, 0.695] | -0.016 [-0.048, +0.014] | 0.1 |
+| hybrid | 0.732 [0.688, 0.772] | 0.857 [0.816, 0.895] | 0.700 [0.652, 0.745] | +0.031 [+0.008, +0.052] * | 12.3 |
+| dense+rerank | 0.735 [0.692, 0.778] | 0.843 [0.799, 0.882] | 0.707 [0.659, 0.752] | +0.034 [+0.009, +0.059] * | 326.6 |
+| hybrid+rerank | 0.746 [0.702, 0.786] | 0.858 [0.819, 0.895] | 0.716 [0.668, 0.760] | +0.045 [+0.014, +0.075] * | 328.0 |
+
+Latency is retrieval only with query embeddings precomputed (a cold query embedding adds
+about 22 ms). Rerank alone: p50 314 ms over 50 abstracts of ~200 words.
+
+Other pairwise comparisons (Δ nDCG@10 / Δ recall@10 / Δ MRR@10):
+
+| comparison | Δ nDCG@10 | Δ recall@10 | Δ MRR@10 |
+|---|---|---|---|
+| hybrid vs bm25 | +0.047 [+0.025, +0.069] * | +0.042 [+0.012, +0.073] * | +0.051 [+0.026, +0.076] * |
+| hybrid+rerank vs hybrid | +0.014 [-0.011, +0.039] | +0.001 [-0.031, +0.032] | +0.016 [-0.011, +0.045] |
+| dense+rerank vs dense | +0.034 [+0.009, +0.060] * | -0.000 [-0.033, +0.030] | +0.043 [+0.012, +0.074] * |
+| hybrid+rerank vs dense+rerank | +0.011 [-0.007, +0.029] | +0.015 [-0.010, +0.042] | +0.009 [-0.008, +0.026] |
+
+Observations:
+- Sanity gate: BM25 0.685 vs 0.665 in the BEIR paper; the published value is inside our
+  interval. Passed before any other row was read.
+- Dense vs BM25 on recall@10: tie 230, dense wins 26 (paraphrased claims such as
+  "Insomnia can be effectively treated with cognitive behavioral therapy"), BM25 wins 14
+  (rare identifiers: CCL19, MDA5, DMT1, TPMT), both miss 30. Hybrid falls below the better
+  single retriever on 17 queries.
+- Fusion lifts nDCG and MRR significantly; its recall@10 lift over dense (+0.014) is
+  **not shown**.
+- Reranking moves MRR and nDCG, not recall: dense+rerank vs dense recall@10 Δ = 0.000.
+  It costs ~314 ms per query, about 26x the first stage.
+- On top of hybrid, reranking's gain is **not shown** on SciFact (+0.014).
+- Re-running the default configuration reproduced every per-query metric exactly.
+
+Decision:
+- Recommended configuration provisionally `hybrid+rerank` (largest lift over dense, the
+  only one significant on every rank-sensitive metric); confirm on FiQA.
+
+### 2026-11-26  scifact ablations (one variable at a time, each vs the default run)
+
+| change | bm25 Δ nDCG@10 | hybrid Δ nDCG@10 | hybrid+rerank Δ nDCG@10 | run |
+|---|---|---|---|---|
+| RRF_K=10 | 0 (unaffected) | +0.002 [-0.006, +0.010] | 0.000 (identical) | `20261126-232938` |
+| FETCH_K=100 | 0 (unaffected) | -0.001 [-0.005, +0.002] | -0.006 [-0.013, -0.001] * | `20261126-233631` |
+| BM25_STEMMING=false | -0.023 [-0.043, -0.004] * | -0.018 [-0.035, -0.003] * | -0.004 [-0.008, +0.000] | `20261126-234011` |
+| RERANKER_FP16=false | 0 | 0 | 0.000 (identical); rerank p50 1,145 ms vs 314 ms | `20261126-235216` |
+
+Observations:
+- RRF_K changes the fused order but not the 50-candidate set, so after reranking the
+  output is identical.
+- Doubling the candidate pool gives the reranker more chances to promote wrong documents.
+
+Decision:
+- RRF_K=60 kept (no effect beyond the interval). FETCH_K=50 kept (100 is worse).
+  Stemming kept (removing it hurts BM25). fp16 kept (identical quality, 3.6x faster).
+  Confirm on FiQA before treating any of this as general.
+
+### 2026-11-27  fiqa-ladder (Phase 3, second domain)
+
+Data: BEIR FiQA-2018 test, 648 queries, 57,638 docs, 1,706 qrels; `BeIR/fiqa@979c07a`,
+`BeIR/fiqa-qrels@252958f`. Chunker `fixed:400:0`.
+Run: [`results/fiqa-ladder/20261127-094513`](../results/fiqa-ladder/20261127-094513/results.md)
+
+| variant | nDCG@10 | Recall@10 | MRR@10 | Δ nDCG@10 vs dense | p50 ms |
+|---|---|---|---|---|---|
+| dense | 0.375 [0.347, 0.403] | 0.446 [0.415, 0.477] | 0.454 [0.421, 0.487] | n/a | 268.7 |
+| bm25 | 0.251 [0.226, 0.276] | 0.316 [0.287, 0.346] | 0.309 [0.278, 0.340] | -0.124 [-0.146, -0.102] * | 0.5 |
+| hybrid | 0.347 [0.320, 0.374] | 0.425 [0.394, 0.456] | 0.417 [0.385, 0.450] | -0.028 [-0.044, -0.012] * | 270.5 |
+| hybrid+rerank | 0.427 [0.399, 0.454] | 0.495 [0.464, 0.525] | 0.514 [0.480, 0.547] | +0.051 [+0.036, +0.067] * | 527.6 |
+
+hybrid+rerank vs hybrid: nDCG@10 +0.079 [+0.063, +0.097] *, recall@10 +0.069 [+0.047, +0.093] *.
+
+Observations:
+- Sanity gate: BM25 0.251 vs 0.236 in the BEIR paper; inside the interval. Passed.
+- BM25 is far weaker than dense on FiQA's informal financial questions, and equal-weight
+  RRF then *lowers* quality: hybrid is significantly below dense. On SciFact it was
+  significantly above. Fusion's value depends on the two retrievers being comparably good.
+- The reranker recovers it: +0.079 over hybrid, significant, and here it raises recall@10
+  too, by pulling relevant documents from ranks 11-50.
+- Dense latency is 269 ms: embedded Qdrant does exact search over ~60k vectors in Python.
+  This is the scaling limit noted in the README, now measured.
+
+Decision:
+- **hybrid+rerank is the recommended configuration**: the only variant significantly
+  better than dense on both domains (+0.045 SciFact, +0.051 FiQA).
+- Plain `hybrid` is not recommended without a reranker: its sign flips across domains.
+- Next experiment, not run: weighted RRF (down-weight BM25), which `fusion.py` supports.
+  It would have to be tuned on a training split and confirmed on a second domain.
+
+### 2026-11-27  fiqa ablations (confirmation of the SciFact decisions)
+
+| change | bm25 Δ nDCG@10 | hybrid Δ nDCG@10 | hybrid+rerank Δ nDCG@10 | run |
+|---|---|---|---|---|
+| RRF_K=10 | 0 | +0.009 [+0.003, +0.016] * | 0.000 (identical) | `20261127-090734` |
+| FETCH_K=100 | 0 | +0.002 [-0.002, +0.007] | +0.000 [-0.005, +0.006] | `20261127-092124` |
+| BM25_STEMMING=false | -0.021 [-0.035, -0.007] * | -0.012 [-0.023, +0.001] | +0.004 [-0.001, +0.008] | `20261127-093324` |
+
+Observations:
+- RRF_K=10 helps plain hybrid on FiQA only (not on SciFact), and changes nothing in the
+  recommended hybrid+rerank on either: tuning it would fit one dataset.
+- Stemming helps BM25 significantly on both domains.
+
+Decision:
+- All defaults kept: RRF_K=60 (no effect on the recommended pipeline in either domain),
+  FETCH_K=50 (100 worse on SciFact, no effect on FiQA), stemming on (helps on both).
+
+### 2026-11-27  answer quality and citation enforcement (Phase 4)
+
+Judge `qwen2.5:14b-8k` (different family from the `llama3.1` generator).
+Runs: SciFact [`20261127-102839`](../results/scifact-ladder/20261127-102839/results.md)
+(50 sampled claims, no reference answers), sample corpus
+[`20261127-112154`](../results/sample-ladder/20261127-112154/results.md) (36 hand-written
+questions with reference answers; fictional corpus).
+
+| sample corpus | faithfulness | relevance | correctness | citation precision | abstained |
+|---|---|---|---|---|---|
+| dense | 0.871 | 0.597 | 0.597 | 0.678 | 0.139 |
+| dense + enforce | 0.985 | 0.403 | 0.472 | 1.000 | 0.389 |
+| hybrid+rerank | 0.912 | 0.736 | 0.806 | 0.733 | 0.028 |
+| hybrid+rerank + enforce | 0.922 | 0.542 | 0.639 | 0.933 | 0.167 |
+
+Paired vs dense: hybrid+rerank correctness +0.208 [+0.069, +0.347] *, relevance +0.139 *.
+dense + enforce: citation precision +0.106 *, relevance -0.194 *, correctness -0.125 *,
+abstained +0.250 *, faithfulness +0.031 (not shown).
+SciFact: no answer metric separates dense from hybrid+rerank (n=50); dense + enforce
+citation precision +0.138 *, relevance -0.125 *, abstained +0.080 *.
+
+Judge audits (auditor: Claude Opus 5.5, an AI model; not a human annotation):
+
+| audit | agreement | by judge verdict |
+|---|---|---|
+| citation verifier, 30 SciFact verdicts ([sheet](../results/scifact-ladder/20261127-102839/judge_audit.md)) | 26/30 = 87% [70%, 95%] | supported 22/23, partial 4/7 |
+| correctness, 20 sample verdicts ([sheet](../results/sample-ladder/20261127-112154/correctness_audit.md)) | 14/20 = 70% [48%, 85%] | correct 10/10, incorrect 2/2, partial 2/8 |
+
+Observations:
+- On question-style data, better retrieval produces better answers: the generator was not
+  the bottleneck.
+- Enforcement buys citation precision with relevance, correctness and abstention. Its
+  faithfulness rise is mostly survivorship: abstentions leave the faithfulness average.
+- `+ enforce` citation precision is below 1.0 after re-verification (0.887 SciFact,
+  0.933 sample): the judge does not always agree with itself on the same sentence.
+- The judge over-uses "partial" in both roles. For the verifier this means enforcement
+  drops some correct sentences; for correctness it means absolute scores are too low.
+- `answers.jsonl` did not record per-query judge scores, so correctness could not be
+  audited from it. Fixed (`scores` per record); the sample run was repeated to get them.
+  The repeat reproduced correctness, relevance and abstention exactly; faithfulness and
+  re-verified citation precision moved by up to 0.009 and 0.033.
+
+Decision:
+- Enforcement stays **off by default** (`--enforce` / `"enforce": true` per request): it
+  costs 0.19 relevance and 25 points of abstention for 0.11 citation precision, and part of
+  what it removes is correct. Use it where an uncited sentence is worse than no answer.
+- Quote correctness only as a comparison between rows, next to the audit.
+- Next: a human second pass on both audit sheets; a stricter "partial" definition in the
+  correctness prompt, validated against the audited items.
+
+### 2026-11-27  infrastructure (Phase 5)
+
+Observations:
+- Qdrant server (`qdrant/qdrant:v1.20.2`, now pinned) vs embedded on the SciFact first
+  stage: 900/900 top-10 lists identical, all deltas 0.000
+  ([`scifact-server-mode`](../results/scifact-server-mode/)). Dense p50 4.2 ms vs 12.4 ms.
+  The collection is below Qdrant's HNSW threshold, so both are exact; at FiQA scale the
+  server would use an approximate index and small differences would be expected.
+- Full stack in Docker: `/health` and `/query` work from the container; Ollama on the host
+  is reachable through `host.docker.internal` (Docker Desktop, Ollama on 127.0.0.1); the
+  client failed over from the (down) gateway to the fallback once, as designed.
+- The default image has no reranker while `.env` defaulted to `hybrid+rerank`: a default
+  `/query` returned a bare 500.
+- Embedded Qdrant's single-process lock blocked a second process during a long eval, as
+  the README warns; the Kubernetes experiments ran against the server for that reason.
+
+Decision:
+- Missing reranker now returns 503 with the reason; the container defaults to `hybrid`.
+- Use the Qdrant server whenever two processes need the index, or above ~50k vectors.

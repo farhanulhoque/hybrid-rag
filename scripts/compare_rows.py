@@ -1,7 +1,7 @@
 """Paired bootstrap between any two rows of a run (the report only compares against the baseline).
 
-    python scripts/compare_rows.py results/scifact-ladder/<run>/per_query.jsonl hybrid+rerank:hybrid dense+rerank:dense
-    python scripts/compare_rows.py A/per_query.jsonl --other B/per_query.jsonl hybrid:hybrid   # same row, two runs
+    python scripts/compare_rows.py results/scifact-ladder/<run>/per_query.jsonl hybrid+rerank::hybrid dense+rerank::dense
+    python scripts/compare_rows.py A/per_query.jsonl --other B/per_query.jsonl hybrid::hybrid   # same row, two runs
 
 Rows are paired by query id. Uses the harness's own paired_bootstrap_delta (2000 resamples, seed 0).
 """
@@ -29,7 +29,7 @@ def load(path: str) -> dict[str, dict[str, dict[str, float]]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("per_query")
-    ap.add_argument("pairs", nargs="+", help="candidate:baseline row labels")
+    ap.add_argument("pairs", nargs="+", help="candidate::baseline row labels (labels may contain ':')")
     ap.add_argument("--other", help="take the baseline row from this second per_query.jsonl")
     ap.add_argument("--metrics", default="ndcg@10,recall@10,mrr@10")
     a = ap.parse_args()
@@ -38,7 +38,7 @@ def main() -> None:
     metrics = a.metrics.split(",")
     print(f"{'candidate vs baseline':<36}" + "".join(f"{'d ' + m:<30}" for m in metrics))
     for pair in a.pairs:
-        c, b = pair.split(":")
+        c, b = pair.split("::")
         qids = sorted(set(cand_rows[c]) & set(base_rows[b]))
         cells = []
         for m in metrics:

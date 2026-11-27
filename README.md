@@ -11,20 +11,20 @@ every metric, and reports the lift over a vector-only baseline with a paired
 significance test.
 
 ```
-rag eval experiments/scifact_ladder.yaml
+rag eval experiments/scifact_ladder.yaml          # BEIR SciFact, 300 human-labeled queries
 
-variant            ndcg@10                recall@10              mrr@10          p50 ms
-dense (baseline)   0.xxx [0.xxx, 0.xxx]   ...
-bm25               ...
-hybrid             ...
-hybrid+rerank      ...
+variant            ndcg@10                recall@10              mrr@10                 p50 ms
+dense (baseline)   0.701 [0.659, 0.742]   0.843 [0.802, 0.882]   0.664 [0.617, 0.710]    12.4
+bm25               0.685 [0.640, 0.729]   0.815 [0.769, 0.858]   0.649 [0.600, 0.695]     0.1
+hybrid             0.732 [0.688, 0.772]   0.857 [0.816, 0.895]   0.700 [0.652, 0.745]    12.3
+hybrid+rerank      0.746 [0.702, 0.786]   0.858 [0.819, 0.895]   0.716 [0.668, 0.760]   328.0
 
 Paired delta vs baseline 'dense'  (* = 95% CI excludes 0)
-hybrid+rerank      +0.xxx [+0.xxx, +0.xxx] *
+hybrid+rerank      ndcg@10 +0.045 [+0.014, +0.075] *    (FiQA, second domain: +0.051 [+0.036, +0.067] *)
 ```
 
-(The numbers are yours to produce: see [Results](#results). Nothing in this repository
-reports a quality number that was not measured.)
+Every number in this README was measured; models, hardware and run directories are in
+[Results](#results) and the full experiment record is [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).
 
 ## What is in here
 
@@ -112,21 +112,28 @@ cp .env.example .env                 # then edit; three ready-made profiles insi
 rag doctor                           # checks gateway, fallback, vector store, reranker
 ```
 
-The default profile sends everything to the LLM Gateway at `http://localhost:8000/v1`
-and falls back to Ollama at `http://localhost:11434/v1` when the gateway is not
-running. For Ollama:
+The default profile sends everything to the LLM Gateway at `http://127.0.0.1:8000/v1`
+and falls back to Ollama at `http://127.0.0.1:11434/v1` when the gateway is not
+running. (`127.0.0.1`, not `localhost`: on Windows `localhost` costs ~2 s per new
+connection; see [docs/GATEWAY.md](docs/GATEWAY.md).) For Ollama:
 
 ```bash
 ollama pull nomic-embed-text
 ollama pull llama3.1:8b
+ollama pull qwen2.5:14b                                               # judge: a different model family
+ollama create llama3.1:8b-8k -f ollama/llama3.1-8b-8k.Modelfile      # 8k context: the default
+ollama create qwen2.5:14b-8k -f ollama/qwen2.5-14b-8k.Modelfile      # 4k silently truncates prompts
 ```
 
-Any OpenAI-compatible endpoint works; see [docs/GATEWAY.md](docs/GATEWAY.md).
+and set `CHAT_MODEL=llama3.1:8b-8k`, `JUDGE_MODEL=qwen2.5:14b-8k` in `.env`. Any
+OpenAI-compatible endpoint works; see [docs/GATEWAY.md](docs/GATEWAY.md).
 
-Install the reranker (pulls in PyTorch; install the CUDA build of torch first to use a GPU):
+Install the reranker (pulls in PyTorch). For a GPU, install a CUDA build of torch first;
+RTX 50-series (Blackwell) cards need CUDA 12.8 or newer:
 
 ```bash
-pip install -e ".[rerank]"
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install -e ".[rerank]"                 # runs in fp16 on CUDA (RERANKER_FP16)
 ```
 
 ### Ask a question
@@ -142,18 +149,22 @@ rag query "How do I recover data written after my last backup?" --enforce
 
 ```bash
 rag data beir scifact                                     # 5,183 docs, 300 queries, human labels
+                                                          # (falls back to the pinned Hugging Face
+                                                          #  copy if the UKP host is down: .[beir])
 rag eval experiments/scifact_ladder.yaml                  # the retrieval ladder
 rag eval experiments/scifact_ladder.yaml --answers        # + LLM-judged answer metrics
 ```
 
 Results land in `results/<experiment>/<timestamp>/` (`results.md`, `summary.json`,
-`per_query.jsonl`, `answers.jsonl`) and `results/<experiment>/latest.md`.
+`per_query.jsonl`, `answers.jsonl`) and `results/<experiment>/latest.md`. They are
+committed. `scripts/compare_rows.py` runs the paired bootstrap between any two rows or
+runs; `scripts/audit_sample.py` draws a judge-audit sheet from `answers.jsonl`.
 
 ### Serve the API
 
 ```bash
-rag serve                            # http://localhost:8100/docs
-curl -s localhost:8100/query -H 'content-type: application/json' \
+rag serve                            # http://127.0.0.1:8100/docs
+curl -s 127.0.0.1:8100/query -H 'content-type: application/json' \
   -d '{"question": "How long is the bootstrap token valid?", "variant": "hybrid+rerank", "verify": true}'
 ```
 
@@ -166,18 +177,20 @@ Response shape (abridged; values are illustrative):
   "verification": {"num_claims": 1, "supported": 1, "partial": 0, "unsupported": 0, "uncited": 0, "citation_precision": 1.0},
   "claims": [{"sentence": "...", "markers": [1], "verdict": "supported", "reason": "..."}],
   "retrieved": [{"rank": 1, "chunk_id": "installation::3", "score": 0.97, "trace": {"dense_rank": 2, "bm25_rank": 1, "rrf": 0.0325, "rerank": 0.97}}],
-  "timings_ms": {"retrieve": 41.2, "generate": 612.0, "verify": 380.5, "total": 1033.7},
+  "timings_ms": {"retrieve": 330.1, "rerank": 314.0, "generate": 612.0, "verify": 380.5, "total": 1322.6},
   "llm_endpoint": {"embeddings": "primary", "chat": "primary"}
 }
 ```
 
 `llm_endpoint` shows whether the gateway (`primary`) or the provider (`fallback`) served the call.
+`timings_ms.rerank` is a component of `retrieve`, not an extra stage.
 
 ### Docker
 
 ```bash
-docker compose up -d qdrant          # just Qdrant; set QDRANT_URL=http://localhost:6333 in .env
-docker compose up -d --build         # Qdrant + API
+docker compose up -d qdrant          # just Qdrant (pinned v1.20.2); set QDRANT_URL=http://127.0.0.1:6333
+docker compose up -d --build         # Qdrant + API; the API image has no reranker by default, so
+                                     # the container defaults to "hybrid" and "+rerank" returns 503
 ```
 
 ## The build ladder
@@ -198,21 +211,116 @@ The runbook with what to look for at each step is [docs/EXPERIMENTS.md](docs/EXP
 
 ## Results
 
-Fill this in from `results/scifact-ladder/latest.md` after running the experiment on
-your hardware and models. Record the embedding model, reranker and generator next to
-the table; the numbers are only meaningful together with them.
+Measured on 2026-11-26/27. The numbers only mean something together with this setup:
+
+| | |
+|---|---|
+| Embedding | `nomic-embed-text` (Ollama), task prefixes on |
+| Reranker | `BAAI/bge-reranker-v2-m3`, fp16 on CUDA, 50 candidates |
+| Generator | `llama3.1:8b` (Q4_K_M) with an 8k context |
+| Judge | `qwen2.5:14b` (Q4_K_M) with an 8k context: a different model family from the generator |
+| Hardware | Intel Core i7-14700KF, 64 GB RAM, NVIDIA RTX 5070 12 GB, Windows 11 |
+| Defaults | RRF k=60, 50 first-stage candidates, BM25 with stemming |
+
+95% bootstrap intervals over queries; `*` = the paired 95% interval excludes 0. A delta
+without a star is *not shown*, which is not the same as "equal".
+
+### Retrieval: BEIR SciFact (300 human-labeled queries)
+
+[`results/scifact-ladder/20261126-235554`](results/scifact-ladder/20261126-235554/results.md)
 
 | variant | nDCG@10 | Recall@10 | MRR@10 | Δ nDCG@10 vs dense | p50 latency |
 |---|---|---|---|---|---|
-| dense (baseline) | | | | n/a | |
-| bm25 | | | | | |
-| hybrid | | | | | |
-| hybrid+rerank | | | | | |
+| dense (baseline) | 0.701 [0.659, 0.742] | 0.843 [0.802, 0.882] | 0.664 [0.617, 0.710] | n/a | 12.4 ms |
+| bm25 | 0.685 [0.640, 0.729] | 0.815 [0.769, 0.858] | 0.649 [0.600, 0.695] | -0.016 [-0.048, +0.014] | 0.1 ms |
+| hybrid | 0.732 [0.688, 0.772] | 0.857 [0.816, 0.895] | 0.700 [0.652, 0.745] | +0.031 [+0.008, +0.052] * | 12.3 ms |
+| dense+rerank | 0.735 [0.692, 0.778] | 0.843 [0.799, 0.882] | 0.707 [0.659, 0.752] | +0.034 [+0.009, +0.059] * | 326.6 ms |
+| hybrid+rerank | 0.746 [0.702, 0.786] | 0.858 [0.819, 0.895] | 0.716 [0.668, 0.760] | +0.045 [+0.014, +0.075] * | 328.0 ms |
 
-Sanity anchor: the BEIR paper reports BM25 nDCG@10 of roughly 0.665 on SciFact and
-0.236 on FiQA. Tokenization differs between implementations, so expect to land near
-those values, not on them. A `bm25` row far away from them means something is wrong
-with the setup, and is worth finding before trusting any other row.
+Latency is retrieval only, with query embeddings precomputed (a cold query embedding
+adds ~22 ms); reranking 50 abstracts is ~314 ms of the reranked rows.
+
+Sanity anchor: BM25 lands at 0.685 against the BEIR paper's 0.665, inside the interval.
+
+### Retrieval: BEIR FiQA (648 queries, second domain)
+
+[`results/fiqa-ladder/20261127-094513`](results/fiqa-ladder/20261127-094513/results.md)
+
+| variant | nDCG@10 | Recall@10 | MRR@10 | Δ nDCG@10 vs dense | p50 latency |
+|---|---|---|---|---|---|
+| dense (baseline) | 0.375 [0.347, 0.403] | 0.446 [0.415, 0.477] | 0.454 [0.421, 0.487] | n/a | 268.7 ms |
+| bm25 | 0.251 [0.226, 0.276] | 0.316 [0.287, 0.346] | 0.309 [0.278, 0.340] | -0.124 [-0.146, -0.102] * | 0.5 ms |
+| hybrid | 0.347 [0.320, 0.374] | 0.425 [0.394, 0.456] | 0.417 [0.385, 0.450] | -0.028 [-0.044, -0.012] * | 270.5 ms |
+| hybrid+rerank | 0.427 [0.399, 0.454] | 0.495 [0.464, 0.525] | 0.514 [0.480, 0.547] | +0.051 [+0.036, +0.067] * | 527.6 ms |
+
+Sanity anchor: BM25 0.251 against the paper's 0.236, inside the interval. Dense latency
+here is embedded Qdrant's exact search over ~60k vectors (use the Qdrant server at
+this size).
+
+### What the two benchmarks say together
+
+- **hybrid+rerank is the only variant significantly better than dense on both domains**
+  (nDCG@10 +0.045 SciFact, +0.051 FiQA). It is the recommended configuration.
+- **Fusion alone is domain-dependent.** On SciFact BM25 and dense are close and disagree
+  usefully (dense wins 26 queries on paraphrase, BM25 wins 14 on rare identifiers such as
+  `CCL19`, `MDA5`), so RRF helps (+0.031\*). On FiQA BM25 is much weaker and equal-weight
+  RRF hurts (-0.028\*). The reranker repairs it (+0.079\* over hybrid on FiQA).
+- **Reranking moves ranking, not recall,** when the candidate set is fixed: dense+rerank
+  vs dense on SciFact, recall@10 Δ = 0.000, MRR@10 +0.043\*. Its cost is ~314 ms per
+  query on the GPU in fp16 (1,145 ms in fp32 with identical rankings).
+- **Ablations changed nothing:** RRF k=10, 100 candidates and stemming off were each run
+  on both datasets; none improved the recommended pipeline beyond the interval, so the
+  defaults stayed. Details and decisions: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).
+
+### Answer quality (LLM-judged)
+
+Judge: `qwen2.5:14b`. `+ enforce` drops sentences that fail citation verification.
+
+Sample corpus (36 hand-written questions with reference answers, fictional corpus so the
+model cannot answer from memory; small, so intervals are wide):
+[`results/sample-ladder/20261127-112154`](results/sample-ladder/20261127-112154/results.md)
+
+| variant | faithfulness | relevance | correctness | citation precision | abstained |
+|---|---|---|---|---|---|
+| dense | 0.871 [0.782, 0.950] | 0.597 [0.479, 0.701] | 0.597 [0.458, 0.736] | 0.678 [0.517, 0.828] | 0.139 |
+| dense + enforce | 0.985 [0.955, 1.000] | 0.403 [0.271, 0.528] | 0.472 [0.333, 0.611] | 1.000 [1.000, 1.000] | 0.389 |
+| hybrid+rerank | 0.912 [0.819, 0.986] | 0.736 [0.632, 0.826] | 0.806 [0.694, 0.903] | 0.733 [0.610, 0.852] | 0.028 |
+| hybrid+rerank + enforce | 0.922 [0.828, 0.989] | 0.542 [0.417, 0.653] | 0.639 [0.500, 0.750] | 0.933 [0.833, 1.000] | 0.167 |
+
+SciFact (50 sampled queries; claims, not questions, and no reference answers, so no
+correctness): [`results/scifact-ladder/20261127-102839`](results/scifact-ladder/20261127-102839/results.md)
+
+| variant | faithfulness | relevance | citation precision | abstained |
+|---|---|---|---|---|
+| dense | 0.858 [0.774, 0.927] | 0.555 [0.435, 0.670] | 0.782 [0.686, 0.875] | 0.280 |
+| dense + enforce | 0.895 [0.833, 0.951] | 0.430 [0.320, 0.540] | 0.969 [0.906, 1.000] | 0.360 |
+| hybrid+rerank | 0.884 [0.807, 0.948] | 0.545 [0.425, 0.660] | 0.790 [0.687, 0.884] | 0.300 |
+| hybrid+rerank + enforce | 0.952 [0.898, 1.000] | 0.475 [0.360, 0.590] | 0.887 [0.790, 0.984] | 0.380 |
+
+- **Better retrieval gives better answers** on question-style data: hybrid+rerank vs
+  dense, correctness +0.208\*, relevance +0.139\*. On SciFact no answer metric separates
+  the two (n=50).
+- **Enforcement trades relevance for citation precision.** dense + enforce vs dense:
+  citation precision +0.106\*, relevance -0.194\*, correctness -0.125\*, abstention
+  +0.250\* (sample). Its faithfulness gain is not shown (paired Δ +0.031): the mean rises
+  mostly because more answers abstain and drop out of the faithfulness average.
+- **Judge audit, citation verifier: 26 of 30 verdicts agreed (87%, Wilson 95% CI 70% to
+  95%).** Sampled at random from the SciFact run and checked against the cited text
+  ([sheet](results/scifact-ladder/20261127-102839/judge_audit.md)). "supported" agreed
+  22/23; "partial" only 4/7 (3 too strict), so part of enforcement's relevance cost is the
+  judge discarding correct sentences.
+- **Judge audit, correctness: 14 of 20 agreed (70%, Wilson 95% CI 48% to 85%)**
+  ([sheet](results/sample-ladder/20261127-112154/correctness_audit.md)). "correct" and
+  "incorrect" agreed 12/12; "partial" only 2/8, mostly correct answers marked down to 0.5.
+  **Absolute correctness is under-estimated**; read it as a comparison between rows.
+- Both audits were done by Claude Opus 5.5 (an AI model) reading the sources, not by a
+  human. A human second pass on the same sheets is the next step.
+- Judge noise: re-running the sample evaluation reproduced correctness, relevance and
+  abstention exactly; faithfulness and re-verified citation precision moved by up to
+  0.009 and 0.033 (temperature 0, but GPU batching differs between runs). No
+  significance conclusion changed.
+
+TRACK_B_PLACEHOLDER
 
 ## Documentation
 

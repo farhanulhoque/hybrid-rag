@@ -238,7 +238,7 @@ def run_experiment(
                            "gold_answer": ex.gold_answer, "contexts": [r.chunk.id for r in res.retrieved]}
                     scored = _score_answer(judge, ex, res.answer, ctx, res.verification)
                     _append(plain, scored)
-                    rec["answer"] = {"text": res.answer.text, **scored["detail"]}
+                    rec["answer"] = {"text": res.answer.text, "scores": _scores(scored), **scored["detail"]}
                     if a.enforce and res.verification is not None:
                         final = enforce(res.answer, res.verification)
                         if final.text == res.answer.text:
@@ -247,7 +247,7 @@ def run_experiment(
                             # Re-verify so citation metrics describe the enforced text.
                             scored_e = _score_answer(judge, ex, final, ctx, verifier.verify(final))
                         _append(enforced, scored_e)
-                        rec["enforced"] = {"text": final.text, **scored_e["detail"]}
+                        rec["enforced"] = {"text": final.text, "scores": _scores(scored_e), **scored_e["detail"]}
                     answers_dump.append(rec)
                 answer_rows.append(AnswerRow(label, {k: np.asarray(v, dtype=float) for k, v in plain.items()}))
                 if enforced:
@@ -283,6 +283,11 @@ def run_experiment(
     if out_root is not None:
         _write(result, Path(out_root), per_query_dump, answers_dump)
     return result
+
+
+def _scores(scored: dict) -> dict:
+    """Per-query judge scores for answers.jsonl, so every judged number can be audited."""
+    return {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in scored.items() if k != "detail"}
 
 
 def _score_answer(judge: AnswerJudge, ex: EvalExample, answer, contexts: list[str], verification) -> dict:
