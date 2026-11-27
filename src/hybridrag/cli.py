@@ -213,12 +213,13 @@ def evalset_stats(path: Path):
 # --------------------------------------------------------------------- data
 @data_app.command("beir")
 def data_beir(name: str = typer.Argument("scifact", help="scifact | nfcorpus | fiqa | arguana | ..."),
-              split: str = "test"):
-    """Download a BEIR dataset into data/beir/<name>/ as corpus.jsonl + eval.jsonl."""
+              split: str = "test",
+              source: str = typer.Option("auto", help="auto (UKP, then Hugging Face on failure) | ukp | hf")):
+    """Download a BEIR dataset into data/beir/<name>/ as corpus.jsonl + eval.jsonl (+ source.json)."""
     from hybridrag.eval.beir import download_beir
 
     try:
-        corpus, ev = download_beir(name, get_settings().data_dir / "beir", split, log=console.print)
+        corpus, ev = download_beir(name, get_settings().data_dir / "beir", split, log=console.print, source=source)
     except Exception as e:  # noqa: BLE001
         _fail(f"download failed: {e}")
     console.print(f"corpus: {corpus}\neval set: {ev}")

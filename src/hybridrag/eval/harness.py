@@ -150,6 +150,16 @@ def run_experiment(
     rows: list[Row] = []
     per_query_dump: list[dict] = []
     stacks: dict[str, RetrievalStack] = {}
+
+    # Embed every query once before any row is timed. Otherwise the first dense-using row
+    # pays the embedding call and later rows read it from the cache, so latency columns
+    # depend on row order. The embedding cost is reported on its own instead.
+    query_embed_ms: list[float] = []
+    if any(not v.startswith("bm25") for v in cfg.variants):
+        for ex in track(examples, "embedding queries"):
+            t0 = time.perf_counter()
+            llm.embed_query(ex.question)
+            query_embed_ms.append((time.perf_counter() - t0) * 1000)
     for chunker in cfg.chunkers:
         index = ingest(cfg.corpus, chunker, settings=settings, llm=llm, store=store)
         log(f"index {index.name}: {index.manifest['num_chunks']} chunks from {index.manifest['num_docs']} docs "
@@ -264,6 +274,9 @@ def run_experiment(
             "reranker": stacks[cfg.chunkers[0]]._reranker.name if stacks[cfg.chunkers[0]]._reranker else None,
             "rrf_k": settings.rrf_k, "fetch_k": settings.fetch_k, "bm25_stemming": settings.bm25_stemming,
             "retrieval_depth": depth,
+            # First-call cost per query (0 ms-ish if the embedding cache already held it).
+            "query_embed_ms": ({"p50": float(np.percentile(query_embed_ms, 50)),
+                                "p95": float(np.percentile(query_embed_ms, 95))} if query_embed_ms else None),
             "llm_stats": llm.stats(),
         },
     )

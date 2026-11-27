@@ -10,4 +10,4 @@ data/indexes/
 data/qdrant/
 data/cache/
 data/beir/
-results/
+# results/ is committed: every reported number traces to a run directory

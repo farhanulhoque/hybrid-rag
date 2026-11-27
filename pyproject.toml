@@ -27,8 +27,10 @@ dependencies = [
 # Cross-encoder reranker (pulls in PyTorch; install the CUDA build of torch first if you have a GPU).
 rerank = ["sentence-transformers>=3.0"]
 pdf = ["pypdf>=4"]
+# Hugging Face copies of BEIR datasets are parquet (used when the UKP host is unreachable).
+beir = ["pyarrow>=14"]
 dev = ["pytest>=8", "pytrec-eval-terrier>=0.5.6"]
-all = ["hybridrag[rerank,pdf,dev]"]
+all = ["hybridrag[rerank,pdf,beir,dev]"]
 
 [project.scripts]
 rag = "hybridrag.cli:app"

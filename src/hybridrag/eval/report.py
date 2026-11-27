@@ -80,6 +80,20 @@ def _md_table(head: list[str], body: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _latency_note(result: RunResult) -> str:
+    """Say what the latency columns measure, so they are not read as end-to-end numbers."""
+    q = result.meta.get("query_embed_ms")
+    rr = [f"{r.label} {r.summary['latency_ms']['rerank_p50']:.0f}"
+          for r in result.rows if "rerank_p50" in r.summary.get("latency_ms", {})]
+    parts = ["- Latency columns: retrieval only, query embeddings computed beforehand"]
+    if q:
+        parts.append(f"(query embedding measured separately: p50 {q['p50']:.1f} ms, p95 {q['p95']:.1f} ms; "
+                     "near 0 when served from the embedding cache)")
+    if rr:
+        parts.append(f"| rerank p50 ms (included in the row): {', '.join(rr)}")
+    return " ".join(parts)
+
+
 def to_markdown(result: RunResult) -> str:
     cfg, m = result.config, result.meta
     head, body, dhead, dbody = _retrieval_tables(result)
@@ -96,6 +110,7 @@ def to_markdown(result: RunResult) -> str:
         f"- RRF k={m['rrf_k']}, first-stage depth={m['fetch_k']}, BM25 stemming={m['bm25_stemming']}, "
         f"scored on the top {m['retrieval_depth']} chunks per query",
         f"- Intervals: 95% percentile bootstrap over queries, {cfg.bootstrap_samples} resamples, seed {cfg.seed}",
+        _latency_note(result),
         "",
         "## Retrieval",
         "",

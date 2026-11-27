@@ -1,0 +1,5 @@
+# qwen2.5:14b with an 8k context window, used as the LLM judge (a different model family
+# from the llama3.1 generator, to avoid a judge grading its own family's output).
+# Create with:  ollama create qwen2.5:14b-8k -f ollama/qwen2.5-14b-8k.Modelfile
+FROM qwen2.5:14b
+PARAMETER num_ctx 8192

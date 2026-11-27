@@ -1,0 +1,47 @@
+# scifact-ladder
+
+- Run: 2026-11-26T23:29:38  (hybridrag 0.1.0, Python 3.11.9)
+- Corpus: `data/beir/scifact/corpus.jsonl`  |  Eval set: `data/beir/scifact/eval.jsonl`  |  **300 queries**, doc-level relevance
+- Embedding model: `nomic-embed-text`  |  Reranker: `BAAI/bge-reranker-v2-m3 (cuda:0, fp16)`  |  Generator: `llama3.1:8b-8k`  |  Judge: `llama3.1:8b-8k`
+- RRF k=10, first-stage depth=50, BM25 stemming=True, scored on the top 30 chunks per query
+- Intervals: 95% percentile bootstrap over queries, 2000 resamples, seed 0
+- Latency columns: retrieval only, query embeddings computed beforehand (query embedding measured separately: p50 0.0 ms, p95 0.1 ms; near 0 when served from the embedding cache) | rerank p50 ms (included in the row): dense+rerank 311, hybrid+rerank 304
+
+## Retrieval
+
+Mean [95% CI].
+
+| variant | ndcg@10 | recall@10 | mrr@10 | hit@1 | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|
+| dense (baseline) | 0.701 [0.659, 0.742] | 0.843 [0.802, 0.882] | 0.664 [0.617, 0.710] | 0.570 [0.510, 0.627] | 23.8 | 26.0 |
+| bm25 | 0.685 [0.640, 0.729] | 0.815 [0.769, 0.858] | 0.649 [0.600, 0.695] | 0.550 [0.490, 0.607] | 0.3 | 0.3 |
+| hybrid | 0.734 [0.691, 0.774] | 0.861 [0.821, 0.897] | 0.699 [0.652, 0.744] | 0.610 [0.550, 0.667] | 25.3 | 26.9 |
+| dense+rerank | 0.735 [0.692, 0.778] | 0.843 [0.799, 0.882] | 0.707 [0.659, 0.752] | 0.633 [0.577, 0.687] | 325.3 | 358.4 |
+| hybrid+rerank | 0.746 [0.702, 0.786] | 0.858 [0.819, 0.895] | 0.716 [0.668, 0.760] | 0.640 [0.580, 0.693] | 329.4 | 361.7 |
+
+### Lift over baseline `dense`
+
+Paired bootstrap on per-query differences. `*` = the 95% CI excludes 0.
+
+| variant | Δ ndcg@10 | Δ recall@10 | Δ mrr@10 | Δ hit@1 |
+|---|---|---|---|---|
+| bm25 | -0.016 [-0.048, +0.014] | -0.028 [-0.066, +0.010] | -0.016 [-0.050, +0.019] | -0.020 [-0.070, +0.030] |
+| hybrid | +0.033 [+0.011, +0.053] * | +0.018 [-0.007, +0.045] | +0.035 [+0.010, +0.060] * | +0.040 [+0.000, +0.080] |
+| dense+rerank | +0.034 [+0.009, +0.059] * | -0.000 [-0.032, +0.032] | +0.043 [+0.013, +0.071] * | +0.063 [+0.017, +0.107] * |
+| hybrid+rerank | +0.045 [+0.014, +0.075] * | +0.015 [-0.023, +0.053] | +0.052 [+0.019, +0.085] * | +0.070 [+0.023, +0.117] * |
+
+### All metrics (means)
+
+| variant | hit@1 | hit@3 | hit@5 | hit@10 | recall@1 | recall@3 | recall@5 | recall@10 | mrr@1 | mrr@3 | mrr@5 | mrr@10 | ndcg@1 | ndcg@3 | ndcg@5 | ndcg@10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dense | 0.570 | 0.733 | 0.793 | 0.853 | 0.542 | 0.710 | 0.775 | 0.843 | 0.570 | 0.643 | 0.657 | 0.664 | 0.570 | 0.651 | 0.679 | 0.701 |
+| bm25 | 0.550 | 0.727 | 0.757 | 0.833 | 0.534 | 0.709 | 0.737 | 0.815 | 0.550 | 0.632 | 0.639 | 0.649 | 0.550 | 0.646 | 0.658 | 0.685 |
+| hybrid | 0.610 | 0.757 | 0.810 | 0.873 | 0.585 | 0.735 | 0.788 | 0.861 | 0.610 | 0.678 | 0.691 | 0.699 | 0.610 | 0.687 | 0.709 | 0.734 |
+| dense+rerank | 0.633 | 0.763 | 0.807 | 0.853 | 0.606 | 0.743 | 0.790 | 0.843 | 0.633 | 0.691 | 0.701 | 0.707 | 0.633 | 0.698 | 0.717 | 0.735 |
+| hybrid+rerank | 0.640 | 0.780 | 0.817 | 0.873 | 0.615 | 0.760 | 0.796 | 0.858 | 0.640 | 0.700 | 0.708 | 0.716 | 0.640 | 0.710 | 0.724 | 0.746 |
+
+## Cost / traffic
+
+- chat calls: 0, embedding requests: 0 (1500 of 1500 texts served from the local cache)
+- tokens: 0 prompt, 0 completion
+- endpoint failovers: 0  |  last endpoint used: {}
