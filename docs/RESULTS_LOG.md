@@ -445,3 +445,36 @@ is generated, verdicts last. Evaluations keep using the non-streaming path; a te
 the streamed answer, citations, verdicts and passages equal `/query`'s. Measured in Chrome
 while the GPU was shared with a tuning run: sources 0.8 s, first words 4.4 s, verified
 answer 36.9 s (13 s when the GPU is not shared).
+
+### 2026-11-27  weighted fusion: BM25 weight tuned on training splits, checked on test
+
+Motivation: equal-weight RRF lowered quality on FiQA (hybrid vs dense -0.028 *). RRF
+supports per-list weights; `RRF_BM25_WEIGHT` (dense fixed at 1.0) is now a setting.
+
+Method (fixed before running): sweep w in {1.0, 0.7, 0.5, 0.3} on the BEIR tuning splits
+only (SciFact train, 809 queries; FiQA dev, 500 queries; downloaded with
+`rag data beir --split`, test files verified unchanged by checksum). Pick the w with the best
+mean hybrid+rerank nDCG@10 over both. Adopt it only if, on both test sets, it is not worse
+and is significantly better on at least one.
+
+| BM25 weight | SciFact train h+r | FiQA dev h+r | mean | FiQA dev hybrid |
+|---|---|---|---|---|
+| 1.0 | 0.7513 | 0.4417 | 0.5965 | 0.3622 |
+| **0.7** | 0.7530 | 0.4427 | **0.5978** | 0.3730 |
+| 0.5 | 0.7474 | 0.4394 | 0.5934 | 0.3801 |
+| 0.3 | 0.7474 | 0.4394 | 0.5934 | 0.3893 |
+
+Test check, w = 0.7 vs 1.0 (paired, nDCG@10): hybrid+rerank SciFact +0.000 [-0.005, +0.005],
+FiQA +0.001 [-0.003, +0.006]; plain hybrid SciFact -0.006 [-0.015, +0.001], FiQA +0.007
+[+0.003, +0.011] *; dense unchanged (0.000) on both, as it should be.
+Runs: `results/scifact-fusion-check/20261127-174349`, `results/fiqa-fusion-check/20261127-175602`.
+
+Observations:
+- Down-weighting BM25 steadily helps plain hybrid on FiQA (0.362 -> 0.389 at w=0.3) but it
+  still does not reach dense (0.396). The reranker makes the weight irrelevant: the top-50
+  candidate set barely changes and the cross-encoder re-sorts it anyway.
+
+Decision:
+- **Kept w = 1.0**: the adoption rule is not met (no significant gain for the recommended
+  pipeline on either test set). The setting stays available for no-reranker deployments,
+  where a lower weight on a FiQA-like corpus is supported by the dev data.

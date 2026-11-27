@@ -1,0 +1,20 @@
+# Test-set confirmation of the BM25 weight chosen on the tuning splits (RRF_BM25_WEIGHT=0.7).
+# Headline experiment: BEIR SciFact (5,183 abstracts, 300 test queries, human qrels).
+#   rag data beir scifact
+#   rag eval experiments/scifact_ladder.yaml
+#
+# SciFact documents are single abstracts (~200 words), so one chunk per document is the
+# right unit here; chunking is studied on a long-document corpus instead.
+name: scifact-fusion-check
+corpus: data/beir/scifact/corpus.jsonl
+eval_set: data/beir/scifact/eval.jsonl
+chunker: "fixed:400:0"
+variants: [dense, hybrid, hybrid+rerank]
+baseline: dense
+ks: [1, 3, 5, 10]
+answers:
+  enabled: false        # --answers adds LLM-judged answer metrics on a 50-query sample
+  limit: 50
+  top_k: 5
+  verify: true
+  enforce: true

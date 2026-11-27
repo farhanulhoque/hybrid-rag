@@ -100,7 +100,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
 rag demo                             # whole pipeline, offline, ~5 seconds, no keys
-pytest                               # 70 tests, offline
+pytest                               # 78 tests, offline
 ```
 
 `rag demo` runs ingest → retrieve → generate → verify → eval on the bundled sample
@@ -487,7 +487,7 @@ scripts/               build_sample_eval.py, mock_openai_server.py, compare_rows
                        eval_followups.py (follow-up rewriting experiment)
 ollama/                Modelfiles: 8k-context generator and judge
 results/               every measured run (committed)
-tests/                 70 offline tests
+tests/                 78 offline tests
 docs/                  the documents listed above
 ```
 
@@ -497,9 +497,10 @@ What has been run, as of 2026-11-27, on the setup listed under [Results](#result
 
 | Area | Status |
 |---|---|
-| Unit and end-to-end tests (70) | Pass, offline backend, Python 3.11.9 on Windows 11 |
+| Unit and end-to-end tests (78) | Pass, offline backend, Python 3.11.9 on Windows 11 |
 | Metrics vs `trec_eval` | nDCG and recall agree with `pytrec_eval` on randomized rankings (`tests/test_metrics.py`) |
-| CLI: `demo`, `doctor`, `ingest`, `indexes`, `query`, `eval`, `data beir`, `evalset build/stats` | Run end to end against real models |
+| CLI: `demo`, `doctor`, `ingest`, `indexes`, `sync`, `query`, `eval`, `data beir`, `evalset build/stats` | Run end to end against real models |
+| `start.ps1` (Qdrant + sync + serve) | **Run** on Windows; `start.sh` written but not run (no macOS/Linux machine) |
 | Real embedding / chat models | **Run** via Ollama directly (`nomic-embed-text`, `llama3.1:8b`, `qwen2.5:14b`). `rag doctor` ok for embeddings and chat |
 | Cross-encoder reranker | **Run** on CUDA (RTX 5070), fp16 and fp32; identical rankings on 300 SciFact queries |
 | `rag data beir` | **Run.** The UKP host timed out; SciFact and FiQA came from the pinned Hugging Face copies (counts match the published test sets) |
