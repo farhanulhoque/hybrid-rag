@@ -98,6 +98,44 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 80px
 .hero h1 em { color: var(--accent); }
 .hero p { margin: 0; color: var(--ink-2); max-width: 600px; }
 body.has-result .hero { display: none; }
+/* ---------- history drawer + conversation strip ---------- */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(20,19,15,.28); }
+.drawer {
+  position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(380px, 92vw); display: flex; flex-direction: column;
+  background: var(--card); border-right: 1px solid var(--rule); box-shadow: var(--shadow);
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 10px 20px; border-bottom: 1px solid var(--rule-2); }
+.drawer-head h2 { margin: 0; font: 500 22px var(--serif); }
+.drawer-list { flex: 1; overflow-y: auto; padding: 8px 10px 16px; }
+.drawer-list h3 { font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 14px 10px 6px; }
+.drawer-empty { color: var(--ink-3); font: italic 15px/1.5 var(--serif); padding: 18px 10px; }
+.hitem { display: flex; align-items: flex-start; gap: 6px; border-radius: 12px; padding: 2px; }
+.hitem:hover, .hitem.current { background: var(--paper-2); }
+.hitem .open { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 10px; }
+.hitem .open b { display: block; font: 400 15.5px/1.35 var(--serif); color: var(--ink); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hitem .open small { display: block; margin-top: 3px; font: 11px var(--mono); color: var(--ink-3); }
+.hitem .del { border: 0; background: transparent; color: var(--ink-3); width: 30px; height: 30px; margin-top: 6px; border-radius: 8px; flex: none; }
+.hitem .del:hover { background: var(--bad-soft); color: var(--bad); }
+.drawer-foot .more { border: 0; background: none; padding: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; font-size: 12.5px; }
+.drawer-foot .more:hover { color: var(--bad); }
+.drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--rule-2); font-size: 12px; color: var(--ink-3); }
+.btn.small { padding: 5px 11px; font-size: 13px; border-radius: 9px; }
+.thread { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.thread-label { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.thread-turns { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.turn {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 280px; border: 1px solid var(--rule); background: var(--card);
+  border-radius: 999px; padding: 4px 12px 4px 5px; font: italic 14px/1.3 var(--serif); color: var(--ink-2);
+}
+.turn i { font: 600 11px/1 var(--mono); font-style: normal; min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); }
+.turn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn[aria-current="true"] { border-color: var(--ink); color: var(--ink); }
+.turn[aria-current="true"] i { background: var(--ink); color: var(--paper); }
+.searched q { flex-basis: 100%; }
+.searched { margin: -2px 0 10px; font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.searched .lbl { font: 600 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 3px 6px; border-radius: 5px; }
+.searched q { font: italic 15px/1.4 var(--serif); color: var(--ink); quotes: "“" "”"; }
+.t-rewrite { background: var(--warn); }
 .composer {
   margin-top: 18px; background: var(--card); border: 1px solid var(--rule); border-radius: 18px;
   box-shadow: var(--shadow); transition: border-color .15s;
@@ -279,6 +317,9 @@ footer.foot a { color: inherit; }
 </head>
 <body>
 <header class="bar">
+  <button class="iconbtn" id="histbtn" aria-expanded="false" aria-controls="drawer" title="History" aria-label="History">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+  </button>
   <a class="brand" href="/" aria-label="hybridrag home"><b>hybrid<i>·</i>rag</b><span>answers that show their work</span></a>
   <div class="grow"></div>
   <div class="corpus">
@@ -291,6 +332,19 @@ footer.foot a { color: inherit; }
   </button>
   <div class="sys" id="sys" hidden><dl id="sysdl"></dl></div>
 </header>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Conversation history">
+  <div class="drawer-head">
+    <h2>History</h2>
+    <button type="button" class="btn ghost small" id="newchat2">New chat</button>
+  </div>
+  <div class="drawer-list" id="drawerlist"></div>
+  <div class="drawer-foot">
+    <span>Stored only in this browser. Nothing is kept on the server.</span>
+    <button type="button" class="more" id="clearall">Clear all</button>
+  </div>
+</aside>
 
 <main>
   <section class="hero">
@@ -312,6 +366,11 @@ footer.foot a { color: inherit; }
     </div>
   </form>
   <div class="chips" id="chips"></div>
+  <nav class="thread" id="thread" hidden aria-label="This conversation">
+    <span class="thread-label">Conversation</span>
+    <div class="thread-turns" id="turns"></div>
+    <button type="button" class="btn ghost small" id="newchat">New chat</button>
+  </nav>
 
   <section class="status" id="loading" hidden aria-live="polite">
     <div class="pipeline" id="pipeline"></div>
@@ -327,6 +386,7 @@ footer.foot a { color: inherit; }
         <div class="meta" id="meta"></div>
         <div class="answer-card">
           <p class="question-echo" id="qecho"></p>
+          <p class="searched" id="searched" hidden></p>
           <div class="answer" id="answer"></div>
           <div class="verdicts" id="verdicts"></div>
           <div class="why" id="why" hidden></div>
@@ -418,6 +478,8 @@ footer.foot a { color: inherit; }
     manifests: [], health: null, index: null,
     variant: store.get("variant", "hybrid+rerank"), verify: store.get("verify", true),
     enforce: store.get("enforce", false), k: store.get("k", 5), ctrl: null, timer: null, last: null,
+    thread: null,  // the open conversation: {id, index, created, turns: [{q, mode, data, at}]}
+    view: -1,      // which turn of it is on screen
   };
 
   /* ---------------- theme ---------------- */
@@ -476,11 +538,15 @@ footer.foot a { color: inherit; }
   $("#cancel").addEventListener("click", () => state.ctrl && state.ctrl.abort());
 
   $("#index").addEventListener("change", (e) => {
-    state.index = e.target.value; store.set("index", state.index); renderChips(); updatePlaceholder();
+    state.index = e.target.value; store.set("index", state.index);
+    // A follow-up about another corpus would be rewritten against the wrong conversation.
+    if (state.thread && state.thread.index !== state.index) newChat();
+    renderChips(); updatePlaceholder();
   });
   function currentManifest() { return state.manifests.find((m) => m.name === state.index); }
   function updatePlaceholder() {
-    const m = currentManifest(); q.placeholder = m ? `Ask the ${corpusName(m)}…` : "Ask a question…";
+    const m = currentManifest();
+    q.placeholder = state.thread ? "Ask a follow-up…" : m ? `Ask the ${corpusName(m)}…` : "Ask a question…";
   }
   function renderChips() {
     const box = $("#chips"); box.replaceChildren();
@@ -518,11 +584,11 @@ footer.foot a { color: inherit; }
     const box = $("#error"); box.hidden = false;
     box.querySelector("h3").textContent = title; box.querySelector("pre").textContent = detail || "";
   }
-  function setLoading(on, mode) {
+  function setLoading(on, mode, followup) {
     $("#loading").hidden = !on; $("#askbtn").disabled = on; $("#srcbtn").disabled = on;
     clearInterval(state.timer);
     if (!on) return;
-    const steps = ["retrieve"];
+    const steps = followup ? ["rewrite follow-up", "retrieve"] : ["retrieve"];
     if (state.variant.endsWith("+rerank")) steps.push("rerank");
     if (mode === "query") { steps.push("generate"); if (state.verify) steps.push("verify"); if (state.enforce) steps.push("enforce"); }
     const pl = $("#pipeline"); pl.replaceChildren();
@@ -536,7 +602,11 @@ footer.foot a { color: inherit; }
     $("#error").hidden = true;
     const body = { question, index: state.index, variant: state.variant, k: state.k };
     if (mode === "query") Object.assign(body, { verify: state.verify, enforce: state.enforce });
-    state.ctrl = new AbortController(); setLoading(true, mode);
+    // Follow-up: send the earlier answered turns; the server rewrites, it does not remember.
+    const history = state.thread ? state.thread.turns.filter((t) => t.mode === "query")
+      .slice(-6).map((t) => ({ question: t.q, answer: t.data.answer || "" })) : [];
+    if (history.length) body.history = history;
+    state.ctrl = new AbortController(); setLoading(true, mode, history.length > 0);
     try {
       const r = await fetch("/" + mode, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: state.ctrl.signal });
       const data = await r.json().catch(() => ({}));
@@ -545,6 +615,12 @@ footer.foot a { color: inherit; }
         const title = { 400: "That request was not valid", 404: "Index not found", 502: "The language model is unreachable", 503: "This server cannot run that" }[r.status] || `Request failed (${r.status})`;
         showError(title, detail);
       } else {
+        if (!state.thread) state.thread = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), index: state.index, created: Date.now(), turns: [] };
+        state.thread.turns.push({ q: question, mode, data, at: Date.now() });
+        state.view = state.thread.turns.length - 1;
+        saveThread(state.thread);
+        q.value = ""; grow(); updatePlaceholder();
+        renderThread();
         render(mode, question, data);
       }
     } catch (err) {
@@ -618,7 +694,7 @@ footer.foot a { color: inherit; }
     document.body.classList.add("has-result");
     $("#out").hidden = false;
     const retrieved = mode === "query" ? data.retrieved : data.results;
-    const m = currentManifest();
+    const m = state.manifests.find((x) => x.name === data.index);
     const meta = $("#meta"); meta.replaceChildren(
       el("span", { class: "tag accent", text: data.variant }),
       el("span", { class: "tag", text: m ? `${corpusName(m)} · ${m.chunker}` : data.index }),
@@ -627,6 +703,8 @@ footer.foot a { color: inherit; }
     if (mode === "query" && data.timings_ms) meta.append(el("span", { class: "tag", text: `${(data.timings_ms.total / 1000).toFixed(1)} s` }));
     else if (data.latency_ms != null) meta.append(el("span", { class: "tag", text: `${data.latency_ms.toFixed(0)} ms` }));
     $("#qecho").textContent = question;
+    const sq = $("#searched"); sq.hidden = !data.standalone_question;
+    if (data.standalone_question) sq.replaceChildren(el("span", { class: "lbl", text: "Follow-up" }), "searched for", el("q", { text: data.standalone_question }));
 
     const cited = new Set(mode === "query" ? data.citations.map((c) => c.marker) : []);
     renderRail(retrieved, cited, mode, mode === "query" && data.abstained);
@@ -800,7 +878,7 @@ footer.foot a { color: inherit; }
     let parts;
     if (mode === "query") {
       const t = data.timings_ms; const rr = t.rerank || 0;
-      parts = [["retrieve", "search + fusion", t.retrieve - rr], ["rerank", "cross-encoder rerank", rr], ["generate", "write the answer", t.generate], ["verify", "check citations", t.verify || 0]];
+      parts = [["rewrite", "rewrite follow-up", t.rewrite || 0], ["retrieve", "search + fusion", t.retrieve - rr], ["rerank", "cross-encoder rerank", rr], ["generate", "write the answer", t.generate], ["verify", "check citations", t.verify || 0]];
     } else parts = [["retrieve", "retrieval", data.latency_ms]];
     parts = parts.filter((p) => p[2] > 0);
     const total = parts.reduce((a, p) => a + p[2], 0) || 1;
@@ -812,6 +890,90 @@ footer.foot a { color: inherit; }
     const ep = data.llm_endpoint || {};
     $("#endpoint").textContent = Object.keys(ep).length ? "Served by: " + Object.entries(ep).map(([k, v]) => `${k} → ${v}`).join(", ") + ". The first request after a pause also loads models into GPU memory." : "";
   }
+
+  /* ---------------- conversations (this browser only) ---------------- */
+  const MAX_THREADS = 40;
+  function loadThreads() { const t = store.get("threads", []); return Array.isArray(t) ? t : []; }
+  function writeThreads(list) {
+    // Full responses are kept so a turn reopens exactly as it was. If the browser's quota is
+    // hit, drop the oldest conversations until it fits.
+    let items = list.slice(0, MAX_THREADS);
+    while (items.length) {
+      try { localStorage.setItem("hybridrag.threads", JSON.stringify(items)); return true; }
+      catch { if (items.length === 1) return false; items = items.slice(0, -1); }
+    }
+    try { localStorage.removeItem("hybridrag.threads"); } catch { /* storage unavailable */ }
+    return false;
+  }
+  function saveThread(th) {
+    const list = loadThreads().filter((t) => t.id !== th.id);
+    list.unshift(th); writeThreads(list); renderDrawer();
+  }
+  function deleteThread(id) {
+    writeThreads(loadThreads().filter((t) => t.id !== id));
+    if (state.thread && state.thread.id === id) newChat();
+    renderDrawer();
+  }
+  function newChat() {
+    state.thread = null; state.view = -1;
+    $("#out").hidden = true; $("#thread").hidden = true; $("#error").hidden = true;
+    document.body.classList.remove("has-result");
+    updatePlaceholder(); renderDrawer(); q.focus();
+  }
+  function showTurn(i) {
+    const t = state.thread.turns[i]; if (!t) return;
+    state.view = i; renderThread(); render(t.mode, t.q, t.data);
+  }
+  function renderThread() {
+    const nav = $("#thread"), box = $("#turns");
+    if (!state.thread || !state.thread.turns.length) { nav.hidden = true; return; }
+    nav.hidden = false; box.replaceChildren();
+    state.thread.turns.forEach((t, i) => box.append(el("button", {
+      type: "button", class: "turn", "aria-current": String(i === state.view), title: t.q, onclick: () => showTurn(i) },
+      el("i", { text: i + 1 }), el("span", { text: t.q }))));
+  }
+  function openThread(th) {
+    closeDrawer();
+    state.thread = th;
+    if (state.manifests.some((m) => m.name === th.index) && state.index !== th.index) {
+      state.index = th.index; $("#index").value = th.index; store.set("index", th.index); renderChips();
+    }
+    updatePlaceholder(); showTurn(th.turns.length - 1);
+  }
+  const when = (ms) => {
+    const d = new Date(ms), now = new Date();
+    return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : d.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+  function renderDrawer() {
+    const box = $("#drawerlist"); box.replaceChildren();
+    const list = loadThreads();
+    if (!list.length) { box.append(el("p", { class: "drawer-empty", text: "No conversations yet. Questions you ask will appear here." })); return; }
+    const today = new Date().toDateString(); let lastGroup = null;
+    for (const th of list) {
+      const group = new Date(th.created).toDateString() === today ? "Today" : "Earlier";
+      if (group !== lastGroup) { box.append(el("h3", { text: group })); lastGroup = group; }
+      const m = state.manifests.find((x) => x.name === th.index);
+      const n = th.turns.length;
+      box.append(el("div", { class: "hitem" + (state.thread && state.thread.id === th.id ? " current" : "") },
+        el("button", { type: "button", class: "open", onclick: () => openThread(th) },
+          el("b", { text: th.turns[0] ? th.turns[0].q : "(empty)" }),
+          el("small", { text: `${m ? corpusName(m) : th.index} · ${n} turn${n === 1 ? "" : "s"} · ${when(th.turns[n - 1] ? th.turns[n - 1].at : th.created)}` })),
+        el("button", { type: "button", class: "del", title: "Delete this conversation", "aria-label": "Delete this conversation", onclick: () => deleteThread(th.id) }, "✕")));
+    }
+  }
+  function openDrawer() { renderDrawer(); $("#drawer").hidden = false; $("#scrim").hidden = false; $("#histbtn").setAttribute("aria-expanded", "true"); }
+  function closeDrawer() { $("#drawer").hidden = true; $("#scrim").hidden = true; $("#histbtn").setAttribute("aria-expanded", "false"); }
+  $("#histbtn").addEventListener("click", () => ($("#drawer").hidden ? openDrawer() : closeDrawer()));
+  $("#scrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
+  $("#newchat").addEventListener("click", newChat);
+  $("#newchat2").addEventListener("click", () => { closeDrawer(); newChat(); });
+  $("#clearall").addEventListener("click", () => {
+    if (!loadThreads().length || !confirm("Delete every saved conversation in this browser?")) return;
+    try { localStorage.removeItem("hybridrag.threads"); } catch { /* storage unavailable */ }
+    newChat();
+  });
 
   boot();
 })();

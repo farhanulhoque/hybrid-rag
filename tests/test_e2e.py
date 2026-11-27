@@ -77,6 +77,20 @@ def test_api(settings, llm, store, sample_index):
     assert client.post("/query", json={"question": ""}).status_code == 422
 
 
+def test_api_follow_up_is_rewritten_and_reported(settings, llm, store, sample_index):
+    client = TestClient(create_app(settings, llm, store))
+    history = [{"question": "When does the bootstrap token expire?", "answer": "30 minutes after start [1]."}]
+    body = client.post("/query", json={"question": "And how do I get a new one?", "history": history}).json()
+    assert body["standalone_question"] and "bootstrap token" in body["standalone_question"]
+    t = body["timings_ms"]
+    assert t["rewrite"] >= 0 and t["total"] == pytest.approx(t["rewrite"] + t["retrieve"] + t["generate"] + t["verify"], abs=0.5)
+    plain = client.post("/query", json={"question": "When does the bootstrap token expire?"}).json()
+    assert plain["standalone_question"] is None and "rewrite" not in plain["timings_ms"]
+    r = client.post("/retrieve", json={"question": "And how do I get a new one?", "history": history}).json()
+    assert r["standalone_question"] == body["standalone_question"]
+    assert client.post("/query", json={"question": "x", "history": [{"question": ""}]}).status_code == 422
+
+
 def test_ui_is_served_and_health_names_default_index(settings, llm, store, sample_index):
     client = TestClient(create_app(settings, llm, store))
     page = client.get("/")

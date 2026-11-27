@@ -364,3 +364,38 @@ Decision:
   handicap; the rest is affinity.
 - Unaffected: SciFact and FiQA (fixed chunker), the sample corpus (no `#` lines inside
   fences), and the eval-set labels (character spans in the source documents).
+
+### 2026-11-27  follow-up questions: query rewriting
+
+Feature: the client sends earlier turns as `history`; `generate/rewrite.py` rewrites the
+follow-up into a stand-alone question with the generator model (`llama3.1:8b-8k`,
+temperature 0) and the pipeline runs on that. The server keeps no conversation state.
+
+Eval set: [`data/k8s_followups.jsonl`](../data/k8s_followups.jsonl), 22 two-turn
+conversations on the Kubernetes docs (20 context-dependent: pronoun, reference, ellipsis;
+2 self-contained controls), 28 gold spans, written by Claude Opus 5.5 with every evidence
+quote verified verbatim by `scripts/build_followup_eval.py`.
+Run: [`results/k8s-followups/20261127-121754`](../results/k8s-followups/20261127-121754/results.md)
+
+| nDCG@10 | follow-up as typed | rewritten | hand-written stand-alone |
+|---|---|---|---|
+| dense | 0.343 | 0.671 | 0.696 |
+| hybrid+rerank | 0.603 | 0.786 | 0.857 |
+
+Paired: rewritten vs as typed, dense +0.328 [+0.172, +0.500] *, hybrid+rerank
++0.183 [+0.084, +0.296] *; hand-written vs rewritten, hybrid+rerank +0.071 [-0.010, +0.183]
+(not shown). Rewrite latency p50 177 ms, p95 216 ms.
+
+Observations:
+- Without rewriting, dense retrieval mostly fails on follow-ups (nDCG 0.343); hybrid+rerank
+  degrades less (0.603) because BM25 and the cross-encoder still match surviving terms.
+- 16 of 22 rewrites changed the question; both self-contained follow-ups were left as
+  they were. 4 of 20 dependent follow-ups were returned unresolved (f02 Job retries, f13
+  CronJob time zone, f18 imagePullPolicy, f19 label value length): the rewriter's main
+  failure mode is doing nothing, not doing something wrong.
+
+Decision:
+- Rewriting kept, on for every request that carries history; the rewrite is returned and
+  shown in the UI so a bad one is visible.
+- Prompt not tuned on these 22 items (that would fit the test set). Next: a held-out set of
+  follow-ups to compare prompt variants, and answer-quality evaluation for follow-ups.

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from hybridrag.core import ScoredChunk
 from hybridrag.generate.generator import CitedAnswer, Generator
+from hybridrag.generate.rewrite import Turn, rewrite_followup
 from hybridrag.generate.verify import CitationVerifier, Verification, enforce
 from hybridrag.retrieval.base import Retriever
 
@@ -20,6 +21,7 @@ class RAGResult:
     verification: Verification | None = None
     draft: CitedAnswer | None = None  # pre-enforcement answer, when enforcement changed it
     timings_ms: dict[str, float] = field(default_factory=dict)
+    standalone_question: str | None = None  # the rewritten follow-up, when history changed it
 
 
 class RAGPipeline:
@@ -28,8 +30,14 @@ class RAGPipeline:
         self.generator = generator
         self.verifier = verifier
 
-    def run(self, question: str, k: int = 5, verify: bool = False, enforce_citations: bool = False) -> RAGResult:
+    def run(self, question: str, k: int = 5, verify: bool = False, enforce_citations: bool = False,
+            history: list[Turn] | None = None) -> RAGResult:
         t: dict[str, float] = {}
+        asked = question
+        if history:
+            t0 = time.perf_counter()
+            question = rewrite_followup(self.generator.llm, question, history, model=self.generator.model)
+            t["rewrite"] = (time.perf_counter() - t0) * 1000
         t0 = time.perf_counter()
         retrieved = self.retriever.retrieve(question, k)
         t["retrieve"] = (time.perf_counter() - t0) * 1000
@@ -51,5 +59,6 @@ class RAGPipeline:
                 final = enforce(answer, verification)
                 if final.text != answer.text:
                     draft, answer = answer, final
-        t["total"] = t["retrieve"] + t["generate"] + t.get("verify", 0.0)
-        return RAGResult(question, self.retriever.name, answer, retrieved, verification, draft, t)
+        t["total"] = t.get("rewrite", 0.0) + t["retrieve"] + t["generate"] + t.get("verify", 0.0)
+        return RAGResult(asked, self.retriever.name, answer, retrieved, verification, draft, t,
+                         standalone_question=question if question != asked else None)

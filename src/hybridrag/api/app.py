@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from hybridrag import __version__
 from hybridrag.config import Settings, get_settings
 from hybridrag.generate.generator import Generator
+from hybridrag.generate.rewrite import Turn, rewrite_followup
 from hybridrag.generate.verify import CitationVerifier
 from hybridrag.ingest.index import list_indexes, load_index, resolve_index_name
 from hybridrag.llm.base import LLM, LLMError
@@ -32,8 +33,16 @@ from hybridrag.retrieval.rerank import RerankerUnavailable
 from hybridrag.vectorstore import VectorStore
 
 
+class TurnIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    answer: str = Field("", max_length=8000)
+
+
 class RetrieveRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+    history: list[TurnIn] = Field(default_factory=list, max_length=10, description=(
+        "Earlier turns of this conversation, oldest first. When present, the question is rewritten "
+        "into a stand-alone question before retrieval. The server keeps no conversation state."))
     k: int = Field(5, ge=1, le=50)
     variant: str | None = Field(None, description=f"One of: {', '.join(VARIANTS)}. Default: DEFAULT_VARIANT.")
     index: str | None = Field(None, description="Index name. Default: DEFAULT_INDEX, or the only index.")
@@ -78,6 +87,7 @@ class RetrieveResponse(BaseModel):
     variant: str
     results: list[ChunkOut]
     latency_ms: float
+    standalone_question: str | None = Field(None, description="The rewritten follow-up, when history changed it.")
 
 
 class QueryResponse(BaseModel):
@@ -92,6 +102,7 @@ class QueryResponse(BaseModel):
     retrieved: list[ChunkOut]
     timings_ms: dict[str, float]
     llm_endpoint: dict[str, str] = Field(default_factory=dict, description="Which endpoint served each call type.")
+    standalone_question: str | None = Field(None, description="The rewritten follow-up, when history changed it.")
 
 
 class AppState:
@@ -111,6 +122,10 @@ class AppState:
         if name not in self._stacks:
             self._stacks[name] = RetrievalStack(load_index(self.settings, name), self.settings, self.llm, self.store)
         return self._stacks[name]
+
+
+def _turns(history: list[TurnIn]) -> list[Turn]:
+    return [Turn(t.question, t.answer) for t in history]
 
 
 def _chunks_out(results) -> list[ChunkOut]:
@@ -192,17 +207,22 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
         st = get_state()
         stack = st.stack(req.index)
         retriever = stack.get(req.variant or settings.default_variant)
+        question = req.question
+        if req.history:
+            question = rewrite_followup(st.llm, req.question, _turns(req.history), model=st.generator.model)
         t0 = time.perf_counter()
-        results = retriever.retrieve(req.question, req.k)
+        results = retriever.retrieve(question, req.k)
         return RetrieveResponse(index=stack.index.name, variant=retriever.name, results=_chunks_out(results),
-                                latency_ms=(time.perf_counter() - t0) * 1000)
+                                latency_ms=(time.perf_counter() - t0) * 1000,
+                                standalone_question=question if question != req.question else None)
 
     @app.post("/query", response_model=QueryResponse)
     def query(req: QueryRequest) -> QueryResponse:
         st = get_state()
         stack = st.stack(req.index)
         pipe = RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier)
-        res = pipe.run(req.question, k=req.k, verify=req.verify, enforce_citations=req.enforce)
+        res = pipe.run(req.question, k=req.k, verify=req.verify, enforce_citations=req.enforce,
+                       history=_turns(req.history))
         a = res.answer
         if res.verification is None:
             summary, claims = None, None
@@ -217,6 +237,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
             draft_answer=res.draft.text if res.draft else None,
             retrieved=_chunks_out(res.retrieved), timings_ms={k: round(v, 1) for k, v in res.timings_ms.items()},
             llm_endpoint=st.llm.stats().get("last_endpoint", {}),
+            standalone_question=res.standalone_question,
         )
 
     return app

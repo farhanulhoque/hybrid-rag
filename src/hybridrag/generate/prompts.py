@@ -73,3 +73,13 @@ Reply with JSON only: {"question": "..."}"""
 POOL_SYSTEM = """Decide whether the PASSAGE contains the information needed to answer the QUESTION correctly (the reference answer is given to show what a correct answer looks like). Answer true only if the passage itself states that information.
 
 Reply with JSON only: {"answers": true | false}"""
+
+REWRITE_SYSTEM = """You turn a follow-up question from a conversation into a stand-alone question for a document search.
+
+Rules:
+- Resolve references ("it", "that", "they", "the second one", "what about X?") using the conversation, so the question can be understood with no conversation at all.
+- Keep the user's intent and wording where possible. Keep identifiers, commands, field names and product names exactly as written.
+- If the follow-up is already self-contained, return it unchanged.
+- Do not answer the question. Do not add details that are not in the conversation.
+
+Reply with JSON only: {"question": "<stand-alone question>"}"""

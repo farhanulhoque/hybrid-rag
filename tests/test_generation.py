@@ -117,3 +117,25 @@ def test_judge_relevance_and_correctness_scales():
     assert j.relevance("q", "a") == 0.0
     assert j.correctness("q", "a", "gold") == 0.5
     assert j.correctness("q", "a", "gold") == 0.0
+
+
+def test_rewrite_followup_uses_history_and_fails_open():
+    from hybridrag.generate.rewrite import Turn, format_history, rewrite_followup
+
+    llm = OfflineLLM()
+    history = [Turn("What is a liveness probe?", "It restarts a container that fails its check [1].")]
+    assert rewrite_followup(llm, "And readiness?", []) == "And readiness?"  # no history: untouched
+    out = rewrite_followup(llm, "And readiness?", history)
+    assert out != "And readiness?" and "liveness probe" in out
+    assert "[1]" not in format_history(history)  # citation markers are not sent back to the model
+
+    class Broken(OfflineLLM):
+        def chat_json(self, messages, **kw):
+            raise ValueError("not JSON")
+
+    class Rambling(OfflineLLM):
+        def chat_json(self, messages, **kw):
+            return {"question": "x" * 5000}
+
+    assert rewrite_followup(Broken(), "And readiness?", history) == "And readiness?"
+    assert rewrite_followup(Rambling(), "And readiness?", history) == "And readiness?"

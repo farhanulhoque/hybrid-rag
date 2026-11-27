@@ -178,11 +178,19 @@ One page, served by the API itself (`src/hybridrag/api/static/index.html`; no bu
 - **How each passage got here**: each passage's rank in Dense, BM25, before rerank and
   final, as lines; you can see fusion and the reranker at work on every query.
 - **Where the time went**: retrieval, rerank, generation and verification per request.
+- **Follow-up questions**: within a conversation, the earlier turns are sent with the
+  question; it is rewritten into a stand-alone question before retrieval and the card shows
+  "searched for: ...". The server stores nothing: the browser sends the turns each time.
+- **History**: past conversations are kept in this browser only (up to 40). Reopen one and
+  every turn comes back exactly as it was, without calling the model; delete one or all.
+  Changing corpus starts a new conversation.
 - Corpus picker, retrieval method, verify/enforce, `k`, "Sources only" (no model call),
   light and dark themes. `/` focuses the question box, Esc cancels.
 
 With several indexes, set `DEFAULT_INDEX`; an index whose vectors live in the Qdrant
 server needs `QDRANT_URL` set when you start `rag serve`.
+
+![A follow-up question, rewritten before retrieval](docs/img/ui-followup.png)
 
 ![Dark theme](docs/img/ui-answer-dark.png)
 
@@ -301,6 +309,28 @@ this size).
   on both datasets; none improved the recommended pipeline beyond the interval, so the
   defaults stayed. Details and decisions: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).
 
+### Follow-up questions (22 hand-written conversations)
+
+[`results/k8s-followups/20261127-121754`](results/k8s-followups/20261127-121754/results.md).
+Each follow-up is retrieved three ways: as typed, as rewritten by the system, and as a
+hand-written stand-alone question (the ceiling for any rewriter).
+
+| hybrid+rerank | Recall@10 | nDCG@10 | Hit@1 |
+|---|---|---|---|
+| follow-up as typed | 0.727 [0.568, 0.886] | 0.603 [0.445, 0.763] | 0.455 |
+| rewritten | 0.886 [0.750, 1.000] | 0.786 [0.652, 0.910] | 0.682 |
+| hand-written stand-alone | 0.932 [0.818, 1.000] | 0.857 [0.737, 0.956] | 0.773 |
+
+- Rewriting lifts nDCG@10 by +0.183\* with hybrid+rerank and +0.328\* with dense alone;
+  the remaining gap to the hand-written question (+0.071) is not shown at n=22.
+- It costs one call to the generator model: p50 177 ms.
+- 4 of 20 context-dependent follow-ups came back unresolved ("How many times does *it*
+  retry?"); both self-contained follow-ups were correctly left unchanged. The prompt was not
+  tuned on these items; doing so would fit the test set.
+- The conversations were written by Claude Opus 5.5 with evidence quotes verified verbatim
+  by `scripts/build_followup_eval.py`; 22 is enough to show the effect, not to rank
+  rewriters.
+
 ### Answer quality (LLM-judged)
 
 Judge: `qwen2.5:14b`. `+ enforce` drops sentences that fail citation verification.
@@ -417,7 +447,7 @@ src/hybridrag/
                        cache.py (embedding cache), offline.py (test double)
   ingest/              loaders.py, chunkers.py, index.py
   retrieval/           base.py, dense.py, bm25.py, fusion.py, rerank.py, factory.py
-  generate/            prompts.py, generator.py, verify.py
+  generate/            prompts.py, generator.py, verify.py, rewrite.py (follow-ups)
   eval/                metrics.py, bootstrap.py, dataset.py, judges.py, harness.py,
                        report.py, beir.py, synth.py, review.py
   api/app.py           FastAPI application
@@ -426,7 +456,8 @@ experiments/           experiment configs (YAML)
 data/sample/           fictional sample corpus + hand-written eval set
 scripts/               build_sample_eval.py, mock_openai_server.py, compare_rows.py (paired
                        bootstrap between any two rows), audit_sample.py (judge-audit sheets),
-                       prepare_k8s.py (Kubernetes docs -> corpus)
+                       prepare_k8s.py (Kubernetes docs -> corpus), build_followup_eval.py +
+                       eval_followups.py (follow-up rewriting experiment)
 ollama/                Modelfiles: 8k-context generator and judge
 results/               every measured run (committed)
 tests/                 70 offline tests
@@ -451,6 +482,7 @@ What has been run, as of 2026-11-27, on the setup listed under [Results](#result
 | Qdrant server mode | **Run** (`qdrant/qdrant:v1.20.2`): identical results to embedded mode on SciFact |
 | LLM Gateway as the primary endpoint | **Not run.** The gateway was not running; measurements went to Ollama directly (failover from a down primary was exercised) |
 | OpenAI profile | **Not run** (no API key) |
+| Follow-up rewriting and browser-side history | **Run**: retrieval measured on 22 conversations; UI walkthrough in headless Chrome (ask, follow-up, reload, reopen with 0 model calls, delete, corpus switch) |
 | Human review of the Kubernetes eval set | **Not done.** 0 of 200 items reviewed; Track B numbers are on unreviewed items |
 | `rag evalset review` (interactive) | **Not run** |
 | PDF loader | **Not run** |
@@ -477,6 +509,10 @@ Start with `rag doctor`; it reports exactly which endpoint fails and why.
   control set for chunking decisions.
 - Retrieval latency columns exclude the query embedding (computed before timing and
   reported separately), so rows are comparable within a run.
+- Follow-up rewriting leaves about 1 in 5 context-dependent follow-ups unresolved (4 of 20)
+  and has only been measured for retrieval, on a small set; answer quality for follow-ups
+  is not evaluated. History is stored in the browser's local storage, unencrypted, and is
+  lost if site data is cleared.
 - Equal-weight RRF lowers quality when one retriever is much weaker (FiQA). Weighted RRF
   is supported in `fusion.py` but was not evaluated.
 - No authentication, rate limiting or request caching on the API. Those belong to the

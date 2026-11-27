@@ -158,6 +158,11 @@ class OfflineLLM:
         }
 
     @staticmethod
+    def _task_rewrite_followup(meta: dict) -> dict:
+        # Deterministic stand-in: attach the previous question so retrieval sees the topic.
+        return {"question": f"{meta['question']} ({meta['history'][-1]['question']})"}
+
+    @staticmethod
     def _task_paraphrase(meta: dict) -> dict:
         return {"question": meta["question"]}
 

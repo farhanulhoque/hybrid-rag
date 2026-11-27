@@ -2,8 +2,13 @@
 
 ## HTTP API
 
-Start with `rag serve` (default `127.0.0.1:8100`). Interactive docs at `/docs`, OpenAPI
-schema at `/openapi.json`.
+Start with `rag serve` (default `127.0.0.1:8100`). The web UI is at `/`, interactive docs
+at `/docs`, OpenAPI schema at `/openapi.json`.
+
+The server keeps no conversation state. For a follow-up question, the client sends the
+earlier turns in `history`; the server rewrites the question into a stand-alone one
+(`generate/rewrite.py`), runs the pipeline on that, and returns it as
+`standalone_question`.
 
 ### `GET /health`
 
@@ -25,6 +30,7 @@ Retrieval only.
 | `k` | int | 5 | 1 to 50 |
 | `variant` | string | `DEFAULT_VARIANT` | `dense`, `bm25`, `hybrid`, each optionally with `+rerank` |
 | `index` | string | `DEFAULT_INDEX`, or the only index | |
+| `history` | list | `[]` | Earlier turns, oldest first: `{"question", "answer"}`; at most 10. Non-empty: the question is rewritten before retrieval |
 
 Returns `index`, `variant`, `latency_ms` and `results[]` with `rank`, `chunk_id`,
 `doc_id`, `title`, `text`, `start`, `end`, `score`, `trace`.
@@ -52,7 +58,8 @@ Returns:
 | `claims[]` | Per sentence: `markers`, `verdict` (`supported`, `partial`, `unsupported`, `uncited`), `reason` |
 | `draft_answer` | The answer before enforcement, when enforcement changed it |
 | `retrieved[]` | The chunks shown to the generator |
-| `timings_ms` | `retrieve`, `generate`, `verify`, `total` |
+| `timings_ms` | `rewrite` (follow-ups only), `retrieve`, `rerank` (part of `retrieve`), `generate`, `verify`, `total` |
+| `standalone_question` | The rewritten follow-up, when `history` changed the question; otherwise null |
 | `llm_endpoint` | Which endpoint (`primary` or `fallback`) served the last embedding and chat call |
 
 ### Errors
@@ -62,6 +69,7 @@ Returns:
 | 400 | Unknown variant, ambiguous index |
 | 404 | Unknown index, or no index built yet |
 | 422 | Request validation |
+| 503 | A `+rerank` variant was requested but the reranker is not installed |
 | 502 | No LLM endpoint could serve the request (body lists the attempts) |
 
 ## CLI
