@@ -100,7 +100,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
 rag demo                             # whole pipeline, offline, ~5 seconds, no keys
-pytest                               # 78 tests, offline
+pytest                               # 82 tests, offline
 ```
 
 `rag demo` runs ingest → retrieve → generate → verify → eval on the bundled sample
@@ -191,10 +191,18 @@ A conversation: questions stack as turns, with the question box docked at the bo
   ..."). The server stores nothing; the browser sends the earlier turns.
 - **History**: conversations are kept in this browser only; reopening one restores every
   turn without calling the model.
+- **Add documents** from the collection menu or settings: drop .md, .txt or .pdf files, and
+  they are indexed in the background with a progress bar; the new collection is selected when
+  ready, with example questions written from its own passages. Collections can be renamed in
+  settings; uploaded ones can be deleted. Files stay in `data/uploads/` (not committed).
+- **Retry and Edit** the last question; errors are explained in plain words with a "Try
+  again" button.
 - **Knows when not to answer**: off-topic questions get an explanation instead of an answer,
   without calling the model when the relevance gate is on (`start.ps1` turns it on).
-- Settings (gear icon): retrieval method, passages read, citation checking, removing
-  unsupported sentences, theme. The search icon finds sources without generating an answer.
+- Settings (gear icon): retrieval method, passages read, citation check (Off, Fast with
+  the answering model, or Thorough with a second model: Fast agrees with a hand audit 77%
+  of the time vs 87%, see docs/RESULTS_LOG.md), removing unsupported sentences, collections,
+  theme. History can be searched and conversations renamed. The search icon finds sources without generating an answer.
   `/` focuses the question box, Esc stops a request.
 
 Collections whose vectors are not in the current vector store are listed but disabled
@@ -484,6 +492,7 @@ src/hybridrag/
   eval/                metrics.py, bootstrap.py, dataset.py, judges.py, harness.py,
                        report.py, beir.py, synth.py, review.py
   api/app.py           FastAPI application
+  api/collections.py   uploads, background indexing, names and example questions
   api/static/          the web UI (one self-contained HTML page)
 experiments/           experiment configs (YAML)
 data/sample/           fictional sample corpus + hand-written eval set
@@ -493,7 +502,7 @@ scripts/               build_sample_eval.py, mock_openai_server.py, compare_rows
                        eval_followups.py (follow-up rewriting experiment)
 ollama/                Modelfiles: 8k-context generator and judge
 results/               every measured run (committed)
-tests/                 78 offline tests
+tests/                 82 offline tests
 docs/                  the documents listed above
 ```
 
@@ -503,7 +512,7 @@ What has been run, as of 2026-11-27, on the setup listed under [Results](#result
 
 | Area | Status |
 |---|---|
-| Unit and end-to-end tests (78) | Pass, offline backend, Python 3.11.9 on Windows 11 |
+| Unit and end-to-end tests (82) | Pass, offline backend, Python 3.11.9 on Windows 11 |
 | Metrics vs `trec_eval` | nDCG and recall agree with `pytrec_eval` on randomized rankings (`tests/test_metrics.py`) |
 | CLI: `demo`, `doctor`, `ingest`, `indexes`, `sync`, `query`, `eval`, `data beir`, `evalset build/stats` | Run end to end against real models |
 | `start.ps1` (Qdrant + sync + serve) | **Run** on Windows; `start.sh` written but not run (no macOS/Linux machine) |
@@ -522,7 +531,10 @@ What has been run, as of 2026-11-27, on the setup listed under [Results](#result
 | Follow-up rewriting and browser-side history | **Run**: retrieval measured on 22 conversations; UI walkthrough in headless Chrome (ask, follow-up, reload, reopen with 0 model calls, delete, corpus switch) |
 | Human review of the Kubernetes eval set | **Not done.** 0 of 200 items reviewed; Track B numbers are on unreviewed items |
 | `rag evalset review` (interactive) | **Not run** |
-| PDF loader | **Not run** |
+| PDF loader | **Run** (test with a generated PDF; uploads accept PDFs) |
+| Uploading documents from the UI | **Run**: upload, background indexing, rename, add files, delete (tests + Chrome) |
+| Browsers | Chromium, Firefox and WebKit via Playwright; **not** tested on real Safari or phones |
+| Accessibility | axe-core audit: 0 violations after fixes; keyboard-only walkthrough passes; **not tested with a screen reader** |
 
 Start with `rag doctor`; it reports exactly which endpoint fails and why.
 
@@ -546,6 +558,8 @@ Start with `rag doctor`; it reports exactly which endpoint fails and why.
   control set for chunking decisions.
 - Retrieval latency columns exclude the query embedding (computed before timing and
   reported separately), so rows are comparable within a run.
+- Uploading has no authentication: anyone who can reach the server can add or delete
+  uploaded collections. Fine on your own machine; put it behind auth before sharing it.
 - Abstention is detected by the fixed "I don't know ..." sentence; a decline in other words
   counts as an answer (seen once in 15 near-miss questions).
 - Follow-up rewriting leaves about 1 in 5 context-dependent follow-ups unresolved (4 of 20)

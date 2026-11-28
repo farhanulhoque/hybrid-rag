@@ -528,3 +528,48 @@ Decision:
 - The 22-item test set has now been used for one comparison. Next attempt needs a larger
   dev set, a variant that only substitutes the reference and keeps every other word, and a
   fresh test set.
+
+### 2026-11-27  "Fast" citation check: the generator model as checker
+
+Motivation: with the thorough check, every answer waits for the judge model (`qwen2.5:14b`)
+to be swapped into GPU memory next to the generator. A "fast" option checks citations
+with the generator model (`llama3.1:8b`), which is already loaded.
+
+Method: the 30 hand-audited verdicts (`results/scifact-ladder/20261127-102839/judge_audit.md`)
+were re-checked by both models on the same answers and cited passages
+(`scripts/eval_fast_check.py`, run [`results/fast-check/20261127-214455`](../results/fast-check/20261127-214455/results.md)).
+
+| checker | agreement with the auditor | verification per answer, model loaded |
+|---|---|---|
+| thorough, original run | 26/30 = 87% [70%, 95%] | |
+| thorough, re-run | 26/30 = 87% [70%, 95%] (identical) | 2.4 s |
+| fast | 23/30 = 77% [59%, 88%] | 1.3 s |
+
+End to end in the app (Chrome, Kubernetes docs): one question with the thorough check
+18.1 s, a similar question with the fast check 5.4 s; most of the difference is the model swap.
+
+Observations:
+- Fast errs in both directions and more often: 3 supported sentences called "not
+  supported" (thorough: 0), 2 partial ones called "supported" (thorough: 1). For users that
+  means false alarms on correct sentences more than missed problems.
+- The difference is not significant at n = 30 (intervals overlap); it is a trade-off
+  worth offering, not a replacement.
+
+Decision:
+- Offered as a choice in the UI (Off / Fast / Thorough, `check` in the API); **Thorough stays
+  the default**. Evaluations are unaffected (they use the judge model).
+
+### 2026-11-27  UI: browsers, accessibility, keyboard
+
+- Chromium, Firefox and WebKit (Safari's engine), via Playwright: ask, answer with
+  verdicts, popover, settings, history, add-documents dialog all work; no script errors,
+  no horizontal overflow.
+- axe-core 4.10.2 audit: 82 issues found (text contrast below 4.5:1 for the secondary
+  grey and the verdict labels; a landmark inside a landmark; no level-one heading while
+  chatting; heading levels skipping; popover outside landmarks). Colors were changed to
+  computed contrast of at least 4.8:1 in both themes and the structure fixed: 0 violations
+  on the start screen, an answer, settings, history and the dialog, light and dark.
+- Keyboard only: `/` focuses the question; Tab reaches answer sentences and shows their
+  verdict; settings and history take focus when opened and return it when closed; the
+  dialog keeps Tab inside and closes on Escape.
+- Not done: testing with an actual screen reader, and on real Safari or mobile devices.

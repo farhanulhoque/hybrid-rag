@@ -62,6 +62,21 @@ Returns:
 | `standalone_question` | The rewritten follow-up, when `history` changed the question; otherwise null |
 | `llm_endpoint` | Which endpoint (`primary` or `fallback`) served the last embedding and chat call |
 
+`/query` and `/query/stream` also take `check`: `"thorough"` (default; the judge model checks
+citations) or `"fast"` (the generator model, already loaded: faster, less accurate).
+
+### Collections
+
+| Endpoint | Does |
+|---|---|
+| `POST /collections` | multipart: `files` (.md/.txt/.pdf, 25 MB each, 200 MB total), `name`, optional `add_to` (an uploaded collection). Returns a job (202) |
+| `GET /jobs/{id}` | `status` (`queued`, `indexing`, `embedding`, `suggesting`, `ready`, `error`), `done`/`total` while embedding, `index` when ready |
+| `PATCH /collections/{index}` | `{"display_name": "..."}`: rename any collection |
+| `DELETE /collections/{index}` | delete an uploaded collection: files, index and vectors |
+
+`GET /indexes` includes `display_name`, `examples` (suggested questions) and `uploaded`.
+Names and examples live in `DATA_DIR/collections.json`; uploads in `DATA_DIR/uploads/`.
+
 ### `POST /query/stream`
 
 Same request body as `/query`. Responds with server-sent events (`text/event-stream`):

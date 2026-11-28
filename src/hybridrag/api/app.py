@@ -16,11 +16,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from hybridrag import __version__
+from hybridrag.api.collections import Collections, UploadError, load_registry, rename
 from hybridrag.config import Settings, get_settings
 from hybridrag.generate.generator import Generator
 from hybridrag.generate.rewrite import Turn, rewrite_followup
@@ -52,6 +53,13 @@ class RetrieveRequest(BaseModel):
 class QueryRequest(RetrieveRequest):
     verify: bool = Field(True, description="Check every cited sentence against the chunk it cites.")
     enforce: bool = Field(False, description="Drop sentences that fail verification from the answer.")
+    check: str = Field("thorough", pattern="^(thorough|fast)$", description=(
+        "Which model checks citations: 'thorough' = the judge model (JUDGE_MODEL), 'fast' = the "
+        "generator model, already loaded, so no model swap. See docs/RESULTS_LOG.md for agreement."))
+
+
+class RenameRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=60)
 
 
 class ChunkOut(BaseModel):
@@ -119,7 +127,13 @@ class AppState:
         self.store = store
         self.generator = Generator(llm)
         self.verifier = CitationVerifier(llm, settings.effective_judge_model if settings.llm_backend != "offline" else None)
+        self.verifier_fast = CitationVerifier(llm, settings.chat_model if settings.llm_backend != "offline" else None)
         self._stacks: dict[str, RetrievalStack] = {}
+        self.collections = Collections(settings, llm, store, on_change=self.forget)
+
+    def forget(self, index_name: str) -> None:
+        """Drop the cached retrieval stack (chunks, BM25) of an index that was rebuilt or deleted."""
+        self._stacks.pop(index_name, None)
 
     def stack(self, index_name: str | None) -> RetrievalStack:
         name = resolve_index_name(self.settings, index_name)
@@ -165,6 +179,10 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
     async def _not_found(_: Request, exc: FileNotFoundError) -> JSONResponse:
         return JSONResponse(status_code=404, content={"error": "not_found", "detail": str(exc)})
 
+    @app.exception_handler(UploadError)
+    async def _upload_error(_: Request, exc: UploadError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"error": "upload", "detail": str(exc)})
+
     @app.exception_handler(ValueError)
     async def _bad_request(_: Request, exc: ValueError) -> JSONResponse:
         return JSONResponse(status_code=400, content={"error": "bad_request", "detail": str(exc)})
@@ -204,14 +222,42 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
     @app.get("/indexes")
     def indexes() -> dict[str, Any]:
         st = get_state()
+        registry = load_registry(settings)
         out = []
         for n in list_indexes(settings):
             m = load_index(settings, n).manifest
             # Usable only if this vector store holds its vectors (e.g. built in embedded mode,
             # served from the Qdrant server). `rag sync` loads them.
             coll = collection_name(n, st.llm.embedding_model)
-            out.append({**m, "available": st.store.count(coll) == m["num_chunks"]})
+            meta = registry.get(n, {})
+            out.append({**m, "available": st.store.count(coll) == m["num_chunks"],
+                        "display_name": meta.get("display_name"), "examples": meta.get("examples", []),
+                        "uploaded": bool(meta.get("uploaded"))})
         return {"indexes": out, "variants": list(VARIANTS)}
+
+    @app.post("/collections", status_code=202)
+    async def add_collection(files: list[UploadFile] = File(...), name: str = Form(""),
+                             add_to: str | None = Form(None)) -> dict[str, Any]:
+        """Upload .md/.txt/.pdf files as a new collection (or into one created here) and index
+        them in the background. Poll GET /jobs/{id} for progress."""
+        data = [(f.filename or "document", await f.read()) for f in files]
+        return get_state().collections.start(name, data, add_to=add_to or None).view()
+
+    @app.get("/jobs/{job_id}")
+    def job(job_id: str) -> dict[str, Any]:
+        j = get_state().collections.jobs.get(job_id)
+        if j is None:
+            raise HTTPException(404, "unknown job")
+        return j.view()
+
+    @app.patch("/collections/{index_name}")
+    def rename_collection(index_name: str, req: RenameRequest) -> dict[str, Any]:
+        rename(settings, index_name, req.display_name)
+        return {"index": index_name, "display_name": load_registry(settings)[index_name]["display_name"]}
+
+    @app.delete("/collections/{index_name}", status_code=204)
+    def delete_collection(index_name: str) -> None:
+        get_state().collections.delete(index_name)
 
     @app.post("/retrieve", response_model=RetrieveResponse)
     def retrieve(req: RetrieveRequest) -> RetrieveResponse:
@@ -251,7 +297,8 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, store: 
     def _pipeline(req: QueryRequest) -> tuple[AppState, RetrievalStack, RAGPipeline]:
         st = get_state()
         stack = st.stack(req.index)
-        return st, stack, RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, st.verifier,
+        verifier = st.verifier_fast if getattr(req, "check", "thorough") == "fast" else st.verifier
+        return st, stack, RAGPipeline(stack.get(req.variant or settings.default_variant), st.generator, verifier,
                                       abstain_below=settings.abstain_below)
 
     @app.post("/query", response_model=QueryResponse)

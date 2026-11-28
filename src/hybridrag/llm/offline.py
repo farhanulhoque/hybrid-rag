@@ -165,6 +165,11 @@ class OfflineLLM:
         }
 
     @staticmethod
+    def _task_suggest_question(meta: dict) -> dict:
+        words = content_tokens(meta["chunk_text"])[:3]
+        return {"question": f"What does the documentation say about {' '.join(words)}?"}
+
+    @staticmethod
     def _task_rewrite_followup(meta: dict) -> dict:
         # Deterministic stand-in: attach the previous question so retrieval sees the topic.
         return {"question": f"{meta['question']} ({meta['history'][-1]['question']})"}

@@ -21,6 +21,8 @@ dependencies = [
     "typer>=0.12",
     "rich>=13",
     "pyyaml>=6",
+    "python-multipart>=0.0.9",  # file uploads in the web UI
+    "pypdf>=4",                 # PDF documents (uploads and rag ingest)
 ]
 
 [project.optional-dependencies]
