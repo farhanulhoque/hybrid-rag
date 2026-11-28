@@ -169,6 +169,11 @@ runs; `scripts/audit_sample.py` draws a judge-audit sheet from `answers.jsonl`.
 ./start.sh                           # macOS / Linux
 ```
 
+On Windows, `powershell -ExecutionPolicy Bypass -File scripts\make_shortcut.ps1` puts a
+**hybridrag** shortcut (with icon) on the desktop and in the Start menu: double-click to
+start everything and open the browser. It starts Ollama and Docker Desktop if they are not
+running; double-clicking again while it runs just opens the browser.
+
 `start` brings up the Qdrant server, runs `rag sync` (loads every built index into it,
 embedding from the local cache), and serves the app at http://127.0.0.1:8100/ with the
 Kubernetes docs as the default corpus (`-Index` / `INDEX=` to change). Plain `rag serve`
