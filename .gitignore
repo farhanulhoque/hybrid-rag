@@ -14,3 +14,6 @@ data/beir/
 
 data/raw/
 data/k8s/
+
+# local-only notes, never pushed
+docs/INTERVIEW_GUIDE.md
