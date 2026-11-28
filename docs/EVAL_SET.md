@@ -129,7 +129,7 @@ Twenty to thirty questions you write yourself are worth more than their count: q
 phrased the way a confused user would phrase them, questions that hinge on an identifier,
 questions with a near-miss distractor passage. (Questions with no answer in the corpus
 would measure abstention; the harness skips examples without gold labels today, so that
-is an extension, noted in the interview guide.) `data/sample/eval_source.json` shows a convenient authoring
+is an extension; `data/k8s_unanswerable.jsonl` and `scripts/eval_abstention.py` measure it separately.) `data/sample/eval_source.json` shows a convenient authoring
 format (question, document, verbatim evidence, answer) and
 `scripts/build_sample_eval.py` turns quotes into spans, failing if a quote is not found.
 

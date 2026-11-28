@@ -462,7 +462,6 @@ nDCG@10:
 | [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md) | Every experiment that was run: numbers, observations, and the decision each one drove |
 | [docs/GATEWAY.md](docs/GATEWAY.md) | The LLM-access layer, gateway integration, failover semantics |
 | [docs/API.md](docs/API.md) | HTTP API and CLI reference |
-| [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) | The questions this project invites, and how the code answers them |
 
 ## Project layout
 
