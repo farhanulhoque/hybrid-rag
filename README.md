@@ -23,7 +23,7 @@ Paired delta vs baseline 'dense'  (* = 95% CI excludes 0)
 hybrid+rerank      ndcg@10 +0.045 [+0.014, +0.075] *    (FiQA, second domain: +0.051 [+0.036, +0.067] *)
 ```
 
-![The web UI: a cited answer with per-sentence verdicts, the evidence it drew on, and each passage's path through dense, BM25 and reranking](docs/img/ui-answer-light.png)
+![The web UI: an answer whose sentences are underlined by citation verdict, the checker's reason for one sentence, and the sources it cites](docs/img/ui-answer-light.png)
 
 Every number in this README was measured; models, hardware and run directories are in
 [Results](#results) and the full experiment record is [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).
@@ -174,30 +174,33 @@ embedding from the local cache), and serves the app at http://127.0.0.1:8100/ wi
 Kubernetes docs as the default corpus (`-Index` / `INDEX=` to change). Plain `rag serve`
 also works, against whatever `.env` configures.
 
-One page, served by the API itself (`src/hybridrag/api/static/index.html`; no build step):
+One page, served by the API itself (`src/hybridrag/api/static/index.html`; no build step).
+A conversation: questions stack as turns, with the question box docked at the bottom.
 
-- **Answer**: every sentence is underlined by its citation verdict (solid = supported,
-  dashed = partial, wavy = unsupported, dotted = uncited). Hover or tap one to see the
-  checker's reason and light up the sources it cites, with shared terms highlighted.
-- **Evidence**: every passage the model was shown, numbered like the `[n]` markers, with
-  document, character offsets, and why it ranked (dense rank, BM25 rank, rerank score).
-- **How each passage got here**: each passage's rank in Dense, BM25, before rerank and
-  final, as lines; you can see fusion and the reranker at work on every query.
-- **Where the time went**: retrieval, rerank, generation and verification per request.
-- **Streaming**: sources and the rank chart appear as soon as retrieval ends (under a
-  second), the answer is written out as it is generated, and the verdict underlines arrive
-  when citation checking finishes (`POST /query/stream`).
-- **Follow-up questions**: within a conversation, the earlier turns are sent with the
-  question; it is rewritten into a stand-alone question before retrieval and the card shows
-  "searched for: ...". The server stores nothing: the browser sends the turns each time.
-- **History**: past conversations are kept in this browser only (up to 40). Reopen one and
-  every turn comes back exactly as it was, without calling the model; delete one or all.
-  Changing corpus starts a new conversation.
-- Corpus picker, retrieval method, verify/enforce, `k`, "Sources only" (no model call),
-  light and dark themes. `/` focuses the question box, Esc cancels.
+- **Verified answers**: every sentence is underlined by its citation verdict (solid =
+  supported, dashed = partial, wavy = unsupported, dotted = uncited). Hover or tap one for
+  the checker's verdict and reason; the passages it cites light up with shared words marked.
+- **Sources** beside each answer: the cited passages first, the rest under "Also read", each
+  with its document and why it ranked (vector rank, keyword rank, reranker relevance).
+- **How this answer was made** (collapsed under each answer): the steps taken, where the
+  time went, and a chart of each passage's rank in vector search, keyword search, after
+  fusion and after reranking, so fusion and the reranker are visible on every question.
+- **Streaming**: sources appear as soon as retrieval ends, the answer is written out as it
+  is generated, and the verdicts arrive when checking finishes (`POST /query/stream`).
+- **Follow-ups**: rewritten into a stand-alone question before retrieval ("Searched for
+  ..."). The server stores nothing; the browser sends the earlier turns.
+- **History**: conversations are kept in this browser only; reopening one restores every
+  turn without calling the model.
+- **Knows when not to answer**: off-topic questions get an explanation instead of an answer,
+  without calling the model when the relevance gate is on (`start.ps1` turns it on).
+- Settings (gear icon): retrieval method, passages read, citation checking, removing
+  unsupported sentences, theme. The search icon finds sources without generating an answer.
+  `/` focuses the question box, Esc stops a request.
 
-Corpora whose vectors are not in the current vector store are listed but disabled
+Collections whose vectors are not in the current vector store are listed but disabled
 ("not loaded"); `rag sync` loads them.
+
+![Start screen](docs/img/ui-home.png)
 
 ![A follow-up question, rewritten before retrieval](docs/img/ui-followup.png)
 
